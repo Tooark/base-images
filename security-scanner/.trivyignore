@@ -3,11 +3,10 @@
 # Usar somente para CVEs especificas com correção pendente/upstream.
 #
 # Revisão:
-# 2026-12-14 (ou antes, ao atualizar base/pacotes da imagem).
+# 2027-01-02 (ou antes, ao atualizar base/pacotes da imagem).
 
-# security-scanner:latest (debian 13.7) (debian) - zlib1g
-CVE-2026-76844
-CVE-2026-85091
+# security-scanner:latest (debian 13.8) (debian) - libzstd1
+CVE-2026-124851
 
 # usr/local/bin/betterleaks (gobinary) - github.com/klauspost/compress
 CVE-2026-63209

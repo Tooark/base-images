@@ -5,9 +5,8 @@
 # Revisão:
 # 2026-10-13 (ou antes, ao atualizar base/pacotes da imagem).
 
-# terraform-gcloud:latest (debian 13.7) (debian) - zlib1g
-CVE-2026-76844
-CVE-2026-85091
+# terraform-aws-gcloud:latest (debian 13.8) (debian) - libzstd1
+CVE-2026-124851
 
 # opt/google-cloud-sdk/bin/gcloud-crc32c (gobinary) - stdlib
 CVE-2026-111943

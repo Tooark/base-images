@@ -5,3 +5,5 @@
 # Revisão:
 # 2026-12-21 (ou antes, ao atualizar base/pacotes da imagem).
 
+# sonar-scanner:latest (debian 13.8) (debian) - libzstd1
+CVE-2026-124851
