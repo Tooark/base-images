@@ -5,5 +5,17 @@
 # Revisão:
 # 2026-12-21 (ou antes, ao atualizar base/pacotes da imagem).
 
+# sonar-scanner:latest (debian 13.8) (debian) - libc-bin
+CVE-2026-136270
+
+# sonar-scanner:latest (debian 13.8) (debian) - libc6
+CVE-2026-136270
+
 # sonar-scanner:latest (debian 13.8) (debian) - libzstd1
 CVE-2026-124851
+
+# sonar-scanner:latest (debian 13.8) (debian) - login.defs
+CVE-2026-150246
+
+# sonar-scanner:latest (debian 13.8) (debian) - passwd
+CVE-2026-150246

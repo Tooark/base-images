@@ -5,24 +5,51 @@
 # Revisão:
 # 2026-10-13 (ou antes, ao atualizar base/pacotes da imagem).
 
+# opt/google-cloud-sdk/bin/gcloud-crc32c (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
+CVE-2026-111943
+
+# terraform-gcloud:latest (debian 13.8) (debian) - libc-bin
+CVE-2026-136270
+
+# terraform-gcloud:latest (debian 13.8) (debian) - libc6
+CVE-2026-136270
+
 # terraform-gcloud:latest (debian 13.8) (debian) - libzstd1
 CVE-2026-124851
 
-# opt/google-cloud-sdk/bin/gcloud-crc32c (gobinary) - stdlib
-CVE-2026-111943
+# terraform-gcloud:latest (debian 13.8) (debian) - login.defs
+CVE-2026-150246
+
+# terraform-gcloud:latest (debian 13.8) (debian) - passwd
+CVE-2026-150246
 
 # usr/local/bin/kubectl (gobinary) - golang.org/x/net
 CVE-2026-78661
 CVE-2026-78669
+CVE-2026-97044
+CVE-2026-97047
 
 # usr/local/bin/kubectl (gobinary) - golang.org/x/text
 CVE-2026-56851
+
+# usr/local/bin/kubectl (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
 
 # usr/local/bin/terraform (gobinary) - github.com/go-jose/go-jose/v4
 CVE-2026-116587
 
 # usr/local/bin/terraform (gobinary) - github.com/klauspost/compress
 CVE-2026-63209
+CVE-2026-116591
 
 # usr/local/bin/terraform (gobinary) - golang.org/x/crypto
 CVE-2026-56854
@@ -35,6 +62,8 @@ CVE-2026-56865
 CVE-2026-46600
 CVE-2026-78661
 CVE-2026-78669
+CVE-2026-97044
+CVE-2026-97047
 
 # usr/local/bin/terraform (gobinary) - golang.org/x/text
 CVE-2026-56851
@@ -60,3 +89,8 @@ CVE-2026-56862
 CVE-2026-78667
 CVE-2026-78669
 CVE-2026-97031
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053

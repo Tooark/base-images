@@ -5,3 +5,45 @@
 # Revisão:
 # 2027-01-12 (ou antes, ao atualizar base/pacotes da imagem).
 
+# security-scanner:latest (debian 13.8) (debian) - libc-bin
+CVE-2026-136270
+
+# security-scanner:latest (debian 13.8) (debian) - libc6
+CVE-2026-136270
+
+# security-scanner:latest (debian 13.8) (debian) - libzstd1
+CVE-2026-124851
+
+# security-scanner:latest (debian 13.8) (debian) - login.defs
+CVE-2026-150246
+
+# security-scanner:latest (debian 13.8) (debian) - passwd
+CVE-2026-150246
+
+# usr/local/bin/betterleaks (gobinary) - github.com/klauspost/compress
+CVE-2026-116591
+CVE-2026-63209
+
+# usr/local/bin/betterleaks (gobinary) - golang.org/x/crypto
+CVE-2026-56854
+
+# usr/local/bin/betterleaks (gobinary) - golang.org/x/text
+CVE-2026-56851
+
+# usr/local/bin/betterleaks (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
+
+# usr/local/bin/trivy (gobinary) - golang.org/x/net
+CVE-2026-97044
+CVE-2026-97047
+
+# usr/local/bin/trivy (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97047
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97053
