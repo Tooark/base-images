@@ -23,6 +23,9 @@ CVE-2026-150246
 # usr/local/bin/terraform (gobinary) - github.com/go-jose/go-jose/v4
 CVE-2026-116587
 
+# usr/local/bin/terraform (gobinary) - github.com/grpc-ecosystem/grpc-gateway/v2
+CVE-2026-37236
+
 # usr/local/bin/terraform (gobinary) - github.com/klauspost/compress
 CVE-2026-63209
 CVE-2026-116591
