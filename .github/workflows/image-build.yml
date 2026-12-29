@@ -7,7 +7,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io/tooark
-  SECURITY_SCANNER_IMAGE: ghcr.io/tooark/security-scanner:1
+  SECURITY_SCANNER_IMAGE: ghcr.io/tooark/security-scanner:2
 
 on:
   push:
@@ -268,6 +268,7 @@ jobs:
             -v "$HOME/.cache/trivy:/home/app/.cache/trivy" \
             -w /workspace \
             --group-add "$DOCKER_GID" \
+            -e FORCE_COLOR=1 \
             -e TRIVY_FORMAT="table" \
             -e TRIVY_SKIP_DB_UPDATE="${{ steps.trivy-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}" \
             -e TRIVY_SKIP_JAVA_DB_UPDATE="${{ steps.trivy-cache.outputs.cache-hit == 'true' && 'true' || 'false' }}" \
