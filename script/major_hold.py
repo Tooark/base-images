@@ -15,8 +15,12 @@ HOLD_DAYS = 21
 
 # Prazo próprio por ferramenta, em dias. 0 libera a major na hora; um valor alto
 # segura uma major que a avaliação mostrou que quebra as imagens.
-# Ex.: {"BETTERLEAKS_VERSION": 60}
-HOLD_DAYS_BY_TOOL = {}
+# Ex.: "BETTERLEAKS_VERSION": 60
+HOLD_DAYS_BY_TOOL = {
+    # Sobe a major quase toda semana, sem relação com quebra. Com a trava, as imagens
+    # ficariam sempre atrasadas, inclusive em correções de segurança.
+    "GCLOUD_VERSION": 0,
+}
 
 # Nome e página de versões de cada ferramenta, para os avisos.
 TOOLS = {

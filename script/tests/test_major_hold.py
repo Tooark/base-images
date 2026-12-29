@@ -62,9 +62,13 @@ class ApplyHoldTest(unittest.TestCase):
     self.assertEqual(hold(date(2030, 1, 1), history={"1.10.3": None, "2.0.0": None}), ("1.10.3", [2]))
 
   def test_each_major_has_its_own_clock(self):
-    history = {"596.0.1": date(2026, 12, 18), "597.0.0": date(2027, 1, 5), "597.0.1": date(2027, 1, 8), "598.0.0": date(2027, 1, 12)}
-    result = hold(date(2027, 1, 26), "596.0.0", "598.0.0", history, "GCLOUD_VERSION")
-    self.assertEqual(result, ("597.0.1", [598]))
+    history = {"1.10.2": date(2026, 12, 18), "2.0.0": date(2027, 1, 5), "2.0.1": date(2027, 1, 8), "3.0.0": date(2027, 1, 12)}
+    self.assertEqual(hold(date(2027, 1, 26), latest="3.0.0", history=history), ("2.0.1", [3]))
+
+  def test_gcloud_is_not_held(self):
+    today = date(2027, 1, 5)
+    self.assertEqual(hold(today, "596.0.2", "597.0.0", {"597.0.0": today}, "GCLOUD_VERSION"), ("597.0.0", []))
+    self.assertEqual(hold(today, "596.0.2", "597.0.0", {}, "GCLOUD_VERSION"), ("597.0.0", []))
 
   def test_version_above_the_announced_one_is_ignored(self):
     history = {**HISTORY, "2.1.0": date(2026, 12, 12), "3.0.0": date(2026, 12, 1)}

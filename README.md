@@ -124,6 +124,7 @@ minor and patch updates of the major in use.
 - To adopt a major earlier, set it in `versions.env`. To change the wait of one tool (`0` = no wait), use
   `HOLD_DAYS_BY_TOOL` in [major_hold.py](script/major_hold.py).
 - A major with no known release date never enters by itself.
+- The Google Cloud SDK is not held: it releases a new major almost every week.
 
 ### Automatic .trivyignore management
 

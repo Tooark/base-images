@@ -95,7 +95,8 @@ version-update scripts).
 - Each image's `VERSION` file lists the variables that compose that image; the
   **first variable** defines the image tag.
 - New **major** versions wait 21 days before the bot adopts them; meanwhile only
-  minor and patch updates of the current major come in. The rule lives in
+  minor and patch updates of the current major come in (Google Cloud SDK is
+  exempt). The rule lives in
   [script/major_hold.py](script/major_hold.py), tested with
   `python3 -m unittest discover -s script/tests`.
 - `script/update-versions.py` updates `versions.env` and **resets the

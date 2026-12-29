@@ -124,6 +124,7 @@ recebendo minor e patch da major em uso.
 - Para adotar uma major antes, coloque a versão no `versions.env`. Para mudar o prazo de uma ferramenta (`0` = sem
   espera), use `HOLD_DAYS_BY_TOOL` em [major_hold.py](script/major_hold.py).
 - Major sem data de lançamento conhecida nunca entra sozinha.
+- O Google Cloud SDK fica fora da trava: ele lança uma major quase toda semana.
 
 ### Gestão automática de .trivyignore
 

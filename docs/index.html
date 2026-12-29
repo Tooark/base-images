@@ -1754,7 +1754,7 @@
           <h3 lang="pt-BR">O caminho de uma release</h3>
           <h3 lang="en">The path of a release</h3>
           <ol class="flow" lang="pt-BR">
-            <li><b>Sábado, 03:00 UTC</b>O <code>update-tool-versions</code> consulta as versões estáveis e grava o <code>versions.env</code>. Major nova espera 21 dias e abre uma issue de aviso.</li>
+            <li><b>Sábado, 03:00 UTC</b>O <code>update-tool-versions</code> consulta as versões estáveis e grava o <code>versions.env</code>. Major nova espera 21 dias e abre uma issue de aviso, exceto no Google Cloud SDK.</li>
             <li><b>Build</b>amd64 e arm64 a partir do mesmo Dockerfile, com as versões como build args.</li>
             <li><b>Scan</b><code>full-scan</code> sobre a imagem e o repositório; um gate que dispara barra a release.</li>
             <li><b>Publicação</b>Push para <code>ghcr.io/tooark</code> com as quatro tags e labels OCI.</li>
@@ -1762,7 +1762,7 @@
             <li><b>Release</b>Tag git <code>&lt;imagem&gt;-&lt;versão&gt;</code> e GitHub Release com a tabela de ferramentas.</li>
           </ol>
           <ol class="flow" lang="en">
-            <li><b>Saturday, 03:00 UTC</b><code>update-tool-versions</code> looks up the stable versions and writes <code>versions.env</code>. A new major waits 21 days and opens an issue.</li>
+            <li><b>Saturday, 03:00 UTC</b><code>update-tool-versions</code> looks up the stable versions and writes <code>versions.env</code>. A new major waits 21 days and opens an issue, except for the Google Cloud SDK.</li>
             <li><b>Build</b>amd64 and arm64 from the same Dockerfile, with the versions as build args.</li>
             <li><b>Scan</b><code>full-scan</code> over the image and the repository; a gate that trips stops the release.</li>
             <li><b>Publish</b>Push to <code>ghcr.io/tooark</code> with the four tags and OCI labels.</li>
