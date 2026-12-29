@@ -1,134 +1,192 @@
+# Security Scanner: GitHub Actions sample with every parameter of the image.
+#
+# Every variable below shows its default, or is empty when there is none, unless the comment says
+# otherwise. In a real workflow keep only the ones you change.
+
 name: Security Scanner Complete Sample
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   security_scanner_complete:
     runs-on: ubuntu-latest
+    env:
+      SCANNER_IMAGE: ghcr.io/tooark/security-scanner:latest # in production, pin a version
+      APP_IMAGE: myapp:${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # full history: the secret scan reads every commit
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/trivy
           key: security-scanner-trivy-${{ runner.os }}
 
-      - name: Run full scan with complete env and flags
-        env:
-          REPORT_URL: ${{ secrets.REPORT_URL }}
-          REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
-          REPORT_HEADERS: "X-Org: tooark"
-          REPORT_METHOD: "POST"
-          REPORT_FAIL_ON_ERROR: "false"
-          # Default "true": every scan command sends its report when REPORT_URL is set.
-          REPORT_SEND_EACH_SCAN: "true"
-          # With REPORT_SBOM_URL the SBOM upload uses ONLY REPORT_SBOM_TOKEN/REPORT_SBOM_HEADERS;
-          # REPORT_TOKEN/REPORT_HEADERS are never forwarded to it. Without it, the SBOM goes
-          # to REPORT_URL with the report credentials (header X-Ark-Payload: sbom).
-          REPORT_SBOM_URL: ${{ secrets.REPORT_SBOM_URL }}
-          REPORT_SBOM_TOKEN: ${{ secrets.REPORT_SBOM_TOKEN }}
-          REPORT_SBOM_HEADERS: "X-Report-Type: sbom"
-          REPORT_SBOM_METHOD: "POST"
-          REPORT_SBOM_FAIL_ON_ERROR: "false"
+      - name: Build the image to scan
+        run: docker build -t "$APP_IMAGE" .
 
-          # Exit code, decided after every tool has run: "1" fails the pipeline, "0" only reports.
-          # TRIVY_EXIT_CODE, HADOLINT_EXIT_CODE and BETTERLEAKS_EXIT_CODE override it per tool;
-          # empty = same as ARK_EXIT_CODE.
+      - name: Run full scan with every parameter
+        env:
+          # --- Exit code ----------------------------------------------------
+          # Decided after every tool has run: "1" fails the pipeline, "0" only reports.
+          # The other three override it per tool; empty = same as ARK_EXIT_CODE.
           ARK_EXIT_CODE: "1"
           TRIVY_EXIT_CODE: ""
           HADOLINT_EXIT_CODE: ""
           BETTERLEAKS_EXIT_CODE: ""
 
+          # --- Trivy --------------------------------------------------------
+          # What goes into the report
           TRIVY_SEVERITY: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
           TRIVY_IGNORE_UNFIXED: "false"
+          # What blocks the pipeline
           TRIVY_SEVERITY_FAIL: "HIGH,CRITICAL"
           TRIVY_IGNORE_UNFIXED_FAIL: "true"
-          TRIVY_FORMAT: "json"
-          TRIVY_OUTPUT: ""
-          TRIVY_TIMEOUT: "10m"
+          # Not the default, which is "vuln,secret": misconfig checks IaC files and license checks licenses
           TRIVY_SCANNERS: "vuln,secret,misconfig,license"
           TRIVY_ALL_PACKAGES: "true"
+          TRIVY_TIMEOUT: "10m"
+          # json|sarif|table|cyclonedx|spdx-json; the JSON report is always written too
+          TRIVY_FORMAT: "json"
+          # Report path. full-scan only uses it with another format and FULL_SCAN_SKIP_IMAGE "true"
+          TRIVY_OUTPUT: ""
           # Empty = uses /workspace/.trivyignore when it exists; a missing file set here is an error
           TRIVY_IGNOREFILE: ""
+          # Path inside the container, where the cache folder is mounted
+          TRIVY_CACHE_DIR: "/home/app/.cache/trivy"
+          # Trivy Server (optional)
           TRIVY_SERVER: ""
-          TRIVY_TOKEN: ""
+          TRIVY_TOKEN: ${{ secrets.TRIVY_TOKEN }}
           TRIVY_TOKEN_AS_FLAG: "false"
-          TRIVY_SERVER_REQUIRED: "false"
+          TRIVY_SERVER_REQUIRED: "false" # "true" = no fallback to a local scan
 
+          # --- Betterleaks --------------------------------------------------
           # Files are only used when set here, and a missing file is an error. Examples:
           # "/workspace/.betterleaks.toml" (v2 format), "/workspace/.betterleaksignore"
           # and "/workspace/.betterleaks-baseline.json" (a previous betterleaks.json).
           BETTERLEAKS_CONFIG: ""
           BETTERLEAKS_IGNORE_FILE: ""
           BETTERLEAKS_BASELINE: ""
-          BETTERLEAKS_OUTPUT: ""
-          BETTERLEAKS_NO_GIT: "false"
-          BETTERLEAKS_FAIL_ON_FINDINGS: "true"
+          # Config content, for when there is no file. Example:
+          # BETTERLEAKS_CONFIG_TOML: |
+          #   [extend]
+          #   useDefault = true
+          #
+          #   [[rules]]
+          #   id = "internal-token"
+          #   regex = '''INTERNAL-[0-9]{6}'''
+          BETTERLEAKS_CONFIG_TOML: ""
+          BETTERLEAKS_NO_GIT: "false" # "true" = scans the files, not the git history
+          BETTERLEAKS_FAIL_ON_FINDINGS: "true" # "false" = secrets are reported and never block
           # Percent masked in the report (0-100): "80" keeps 20% visible; "0" = clear
           BETTERLEAKS_REDACT: "100"
+          BETTERLEAKS_LOG_MAX_FINDINGS: "20"
+          BETTERLEAKS_OUTPUT: ""
+          # Options of Betterleaks itself. "true" sends each secret found to its provider, to tell whether it still works (VALIDATE)
+          # and what it gives access to (ANALYZE)
+          BETTERLEAKS_VALIDATE: "false"
+          BETTERLEAKS_ANALYZE: "false"
+          # Keyed fingerprints in the report; without the secret they are a plain SHA-256
+          BETTERLEAKS_FINGERPRINT_HMAC_KEY: ${{ secrets.BETTERLEAKS_FINGERPRINT_HMAC_KEY }}
 
+          # --- Hadolint -----------------------------------------------------
           # E.g. "/workspace/.hadolint.yaml"; a missing file is an error
           HADOLINT_CONFIG: ""
+          # json|tty|sarif; the JSON report is always written too
           HADOLINT_FORMAT: "json"
-          # Gate level (report always keeps all levels): error|warning|info|style|none
-          HADOLINT_FAILURE_LEVEL: "warning"
+          # Gate level (the report always keeps all levels): error|warning|info|style|none
+          HADOLINT_FAILURE_LEVEL: "error"
+          HADOLINT_LOG_MAX_FINDINGS: "20"
+          # Report path of dockerfile-lint; full-scan does not use it, since it has one report per file
           HADOLINT_OUTPUT: ""
 
-          SBOM_FORMAT: "cyclonedx"
+          # --- SBOM (only with --sbom) --------------------------------------
+          SBOM_FORMAT: "cyclonedx" # cyclonedx|spdx-json
           SBOM_OUTPUT: ""
 
+          # --- Full scan ----------------------------------------------------
+          # Same as --path, --dockerfiles, --scan-mode, --skip-image, --skip-lint and --skip-secrets
           FULL_SCAN_PATH: "/workspace"
-          FULL_SCAN_DOCKERFILES: "Dockerfile,docker/Dockerfile.worker"
-          FULL_SCAN_MODE: "repo"
+          FULL_SCAN_DOCKERFILES: "Dockerfile" # comma-separated: "Dockerfile,docker/Dockerfile.worker"
+          FULL_SCAN_MODE: "fs" # fs|repo
           FULL_SCAN_SKIP_IMAGE: "false"
           FULL_SCAN_SKIP_LINT: "false"
           FULL_SCAN_SKIP_SECRETS: "false"
 
-          CI_BRANCH: ${{ github.ref_name }}
-          CI_COMMIT: ${{ github.sha }}
-          CI_USER: ${{ github.actor }}
-          CI_REPOSITORY: ${{ github.repository }}
-          CI_TAG: ""
+          # --- Reports and webhook ------------------------------------------
+          REPORT_DIR: "/reports" # path inside the container, where scan-reports is mounted
+          # Comma-separated URLs; without it nothing is sent
+          REPORT_URL: ${{ secrets.REPORT_URL }}
+          REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
+          REPORT_HEADERS: | # example, one header per line; default: none
+            X-Org: tooark
+            X-Environment: ci
+          REPORT_METHOD: "POST"
+          REPORT_TIMEOUT: "120" # seconds allowed for each upload
+          REPORT_FAIL_ON_ERROR: "false" # "true" = a failed upload fails the pipeline
+          REPORT_SEND_EACH_SCAN: "true" # individual commands only; full-scan always sends
+          # With REPORT_SBOM_URL the SBOM upload uses ONLY REPORT_SBOM_TOKEN/REPORT_SBOM_HEADERS;
+          # REPORT_TOKEN/REPORT_HEADERS are never forwarded to it. Without it, the SBOM goes
+          # to REPORT_URL with the report credentials (header X-Ark-Payload: sbom).
+          REPORT_SBOM_URL: ${{ secrets.REPORT_SBOM_URL }}
+          REPORT_SBOM_TOKEN: ${{ secrets.REPORT_SBOM_TOKEN }}
+          REPORT_SBOM_HEADERS: "X-Org: tooark" # example; default: none
+          REPORT_SBOM_METHOD: "" # empty = REPORT_METHOD
+          REPORT_SBOM_FAIL_ON_ERROR: "" # empty = REPORT_FAIL_ON_ERROR
+
+          # --- Metadata of the report ---------------------------------------
+          # Detected from the GITHUB_* variables. Set only to override, or use the flags --branch,
+          # --commit, --user, --repository and --tag
+          CI_BRANCH: ""
+          CI_COMMIT: ""
+          CI_USER: ""
+          CI_REPOSITORY: ""
+          CI_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+          # --- Log colors ---------------------------------------------------
+          FORCE_COLOR: "1" # the container cannot see that it runs in a CI
+          NO_COLOR: "" # "1" turns the colors off
         run: |
           # The container runs as uid 1000 and has to write to both folders
-          mkdir -p "${{ github.workspace }}/scan-reports" "$HOME/.cache/trivy"
-          chmod -R 777 "${{ github.workspace }}/scan-reports" "$HOME/.cache/trivy"
+          mkdir -p scan-reports "$HOME/.cache/trivy"
+          chmod -R 777 scan-reports "$HOME/.cache/trivy"
 
+          # Records in the report exactly which scanner image ran
+          docker pull --quiet "$SCANNER_IMAGE"
+          export ARK_IMAGE_TAG="${SCANNER_IMAGE##*:}"
+          export ARK_IMAGE_DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$SCANNER_IMAGE" | cut -d@ -f2)"
+
+          # Only variable names go to this file: docker reads the values from the environment. This
+          # way every variable set above reaches the container, with no list of "-e" to keep in sync.
+          awk 'BEGIN {
+            for (name in ENVIRON)
+              if (name ~ /^(ARK|TRIVY|BETTERLEAKS|HADOLINT|SBOM|FULL_SCAN|REPORT)_/ ||
+                  name ~ /^CI_(BRANCH|COMMIT|USER|REPOSITORY|TAG)$/ ||
+                  name ~ /^GITHUB_(ACTIONS|ACTOR|HEAD_REF|JOB|REF_NAME|REPOSITORY|RUN_ID|SERVER_URL|SHA)$/ ||
+                  name ~ /^(FORCE|NO)_COLOR$/)
+                print name
+          }' > "$RUNNER_TEMP/scanner.env"
+
+          # docker.sock gives access to the images of this job: the one built above, or one that you pulled
+          # from a private registry (docker login + docker pull). A public image does not need it.
+          # What comes after "--" goes to Trivy: here, it leaves out the folder of the reports.
           docker run --rm \
-            -v "${{ github.workspace }}:/workspace" \
-            -v "${{ github.workspace }}/scan-reports:/reports" \
+            -v "$PWD:/workspace:ro" \
+            -v "$PWD/scan-reports:/reports" \
             -v "$HOME/.cache/trivy:/home/app/.cache/trivy" \
-            -e REPORT_URL -e REPORT_TOKEN -e REPORT_HEADERS -e REPORT_METHOD -e REPORT_FAIL_ON_ERROR -e REPORT_SEND_EACH_SCAN \
-            -e REPORT_SBOM_URL -e REPORT_SBOM_TOKEN -e REPORT_SBOM_HEADERS -e REPORT_SBOM_METHOD -e REPORT_SBOM_FAIL_ON_ERROR \
-            -e FORCE_COLOR=1 \
-            -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE -e HADOLINT_EXIT_CODE -e BETTERLEAKS_EXIT_CODE \
-            -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
-            -e TRIVY_SCANNERS -e TRIVY_ALL_PACKAGES -e TRIVY_IGNOREFILE -e TRIVY_SERVER -e TRIVY_TOKEN -e TRIVY_TOKEN_AS_FLAG -e TRIVY_SERVER_REQUIRED \
-            -e BETTERLEAKS_CONFIG -e BETTERLEAKS_IGNORE_FILE -e BETTERLEAKS_BASELINE -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
-            -e HADOLINT_CONFIG -e HADOLINT_FORMAT -e HADOLINT_FAILURE_LEVEL \
-            -e SBOM_FORMAT \
-            -e FULL_SCAN_PATH -e FULL_SCAN_DOCKERFILES -e FULL_SCAN_MODE -e FULL_SCAN_SKIP_IMAGE -e FULL_SCAN_SKIP_LINT -e FULL_SCAN_SKIP_SECRETS \
-            -e CI_BRANCH -e CI_COMMIT -e CI_USER -e CI_REPOSITORY -e CI_TAG \
-            ghcr.io/tooark/security-scanner:latest \
-            full-scan \
-            --path /workspace \
-            --dockerfiles "$FULL_SCAN_DOCKERFILES" \
-            --scan-mode "$FULL_SCAN_MODE" \
-            --sbom-format spdx-json \
-            --branch "$CI_BRANCH" \
-            --commit "$CI_COMMIT" \
-            --user "$CI_USER" \
-            --repository "$CI_REPOSITORY" \
-            --tag "$CI_TAG" \
-            myapp:${{ github.sha }} \
-            -- --timeout 15m
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            --env-file "$RUNNER_TEMP/scanner.env" \
+            "$SCANNER_IMAGE" \
+            full-scan --sbom "$APP_IMAGE" -- --skip-dirs scan-reports
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: security-scanner-reports
-          path: ${{ github.workspace }}/scan-reports/
+          path: scan-reports/

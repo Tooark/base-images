@@ -29,12 +29,22 @@ Arquivos completos para a imagem `security-scanner`:
 - GitHub Actions completo: [security-scanner-github-actions.yml](security-scanner-github-actions.yml)
 - GitLab CI completo: [security-scanner-gitlab-ci.yml](security-scanner-gitlab-ci.yml)
 
-Esses exemplos cobrem:
+Eles servem de referência: todas as variáveis de ambiente estão lá, com o valor default e uma explicação curta. No seu
+projeto, mantenha só as que você muda.
 
-- Todos os comandos principais (`image-scan`, `filesystem-scan`, `config-scan`, `repo-scan`, `dockerfile-lint`, `secret-scan`, `full-scan`)
-- Flags de metadata (`--branch`, `--commit`, `--user`, `--repository|--repo`, `--tag`)
-- Parâmetros específicos (`--sbom`, `--sbom-format`, `--no-git`, `--baseline`, `--path`, `--dockerfiles`, `--scan-mode`, `--skip-*`)
-- Variáveis de ambiente de Trivy, Hadolint, Betterleaks, SBOM, Full-scan e Webhook
+| Exemplo        | Como roda                                                               | O que mostra                                     |
+| -------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| Local          | `docker run`, um exemplo por comando                                    | Todos os comandos, flags e variáveis de ambiente |
+| GitHub Actions | `docker run`, `full-scan` de uma imagem montada no job                  | Todas as variáveis de ambiente, cache e artefato |
+| GitLab CI      | Job dentro da imagem do scanner, `full-scan` de uma imagem já publicada | Todas as variáveis de ambiente, cache e artefato |
+
+O local roda todos os exemplos, ou só os dos comandos que você informar:
+
+```bash
+bash samples/security-scanner-local.sh
+bash samples/security-scanner-local.sh secret-scan full-scan
+ARK_EXIT_CODE=0 bash samples/security-scanner-local.sh full-scan
+```
 
 ## 1) Uso local (docker run)
 

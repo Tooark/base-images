@@ -116,17 +116,17 @@ docker run --rm \
 ## Comandos disponíveis
 
 ```text
-ark-tools help                                                                    # Ajuda
-ark-tools version                                                                 # Versões
+ark-tools help                                                                          # Ajuda
+ark-tools version                                                                       # Versões
 
-ark-tools image-scan [--sbom[=fmt]] <image> [-- <extras>]                         # Trivy image
-ark-tools filesystem-scan [--sbom[=fmt]] [path] [-- <extras>]                     # Trivy fs
-ark-tools config-scan [path] [-- <extras>]                                        # Trivy IaC config
-ark-tools repo-scan [path|url] [-- <extras>]                                      # Trivy repo
-ark-tools dockerfile-lint [file] [-- <extras>]                                    # Hadolint
-ark-tools secret-scan [--no-git] [--ignore-file|--baseline <file>] [path] [-- <extras>]  # Betterleaks
-ark-tools full-scan [opts] <image> [-- <extras>]                                  # Combo
-ark-tools send-report <file>                                                      # Webhook manual
+ark-tools image-scan [--sbom[=fmt]] <image> [-- <extras>]                               # Trivy image
+ark-tools filesystem-scan [--sbom[=fmt]] [path] [-- <extras>]                           # Trivy fs
+ark-tools config-scan [path] [-- <extras>]                                              # Trivy IaC config
+ark-tools repo-scan [path|url] [-- <extras>]                                            # Trivy repo
+ark-tools dockerfile-lint [file] [-- <extras>]                                          # Hadolint
+ark-tools secret-scan [--no-git] [--ignore-file|--baseline <file>] [path] [-- <extras>] # Betterleaks
+ark-tools full-scan [opts] <image> [-- <extras>]                                        # Combo
+ark-tools send-report <file>                                                            # Webhook manual
 ```
 
 Flags de metadata aplicáveis a **todos** os comandos de scan:
@@ -217,6 +217,9 @@ Valores de `0` a `255`; vazio conta como não definido, e valor inválido gera u
 | `BETTERLEAKS_FAIL_ON_FINDINGS` | `true`      | `false` desliga o gate: secrets são relatados e nunca bloqueiam       |
 | `BETTERLEAKS_REDACT`           | `100`       | Percentual do secret mascarado no relatório (`0-100`); `0` = em claro |
 | `BETTERLEAKS_LOG_MAX_FINDINGS` | `20`        | Máximo de findings itemizados no log                                  |
+| `BETTERLEAKS_VALIDATE`         | `false`     | Opção do Betterleaks: `true` consulta o provedor de cada secret       |
+| `BETTERLEAKS_ANALYZE`          | `false`     | Opção do Betterleaks: `true` consulta também os acessos dele          |
+
 > **Betterleaks v2:** nada é carregado sozinho do repositório escaneado. `.betterleaks.toml`, `.gitleaks.toml` e
 > `.betterleaksignore` só valem quando informados nas variáveis acima; o log avisa quando encontra um que não foi usado.
 > Arquivo ausente ou config da v1 é erro (exit 2), e não um scan com as regras padrão.
@@ -738,7 +741,7 @@ Para facilitar reaproveitamento, existem exemplos completos em [samples/README.p
 - GitHub Actions: [samples/security-scanner-github-actions.yml](../samples/security-scanner-github-actions.yml)
 - GitLab CI: [samples/security-scanner-gitlab-ci.yml](../samples/security-scanner-gitlab-ci.yml)
 
-Esses exemplos incluem cobertura ampla de comandos, flags e variáveis de ambiente da imagem `security-scanner`.
+Os três mostram todas as variáveis de ambiente, com o valor default; o local mostra também todos os comandos e flags.
 
 ---
 
