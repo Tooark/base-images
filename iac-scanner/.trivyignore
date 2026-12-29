@@ -1,0 +1,83 @@
+# Justificativa:
+# Exceções temporárias de CVE aceitas para esta imagem em contexto de pipeline.
+# Usar somente para CVEs especificas com correção pendente/upstream.
+#
+# Revisão:
+# 2027-01-29 (ou antes, ao atualizar base/pacotes da imagem).
+
+# opt/tflint/plugins/tflint-ruleset-aws (gobinary) - golang.org/x/net
+CVE-2026-78661
+CVE-2026-97044
+
+# opt/tflint/plugins/tflint-ruleset-aws (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+
+# opt/tflint/plugins/tflint-ruleset-azurerm (gobinary) - golang.org/x/net
+CVE-2026-78661
+CVE-2026-78669
+CVE-2026-97044
+
+# opt/tflint/plugins/tflint-ruleset-azurerm (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+
+# opt/tflint/plugins/tflint-ruleset-google (gobinary) - golang.org/x/net
+CVE-2026-78661
+CVE-2026-97044
+
+# opt/tflint/plugins/tflint-ruleset-google (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+
+# usr/local/bin/conftest (gobinary) - github.com/go-jose/go-jose/v4
+CVE-2026-116587
+
+# usr/local/bin/conftest (gobinary) - github.com/klauspost/compress
+CVE-2026-116591
+
+# usr/local/bin/conftest (gobinary) - golang.org/x/net
+CVE-2026-78661
+CVE-2026-78669
+CVE-2026-97044
+
+# usr/local/bin/conftest (gobinary) - stdlib
+CVE-2026-111943
+CVE-2026-78667
+CVE-2026-78669
+CVE-2026-97031
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+
+# usr/local/bin/tflint (gobinary) - golang.org/x/net
+CVE-2026-97044
+
+# usr/local/bin/tflint (gobinary) - stdlib
+CVE-2026-111943
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053
+
+# usr/local/bin/trivy (gobinary) - golang.org/x/net
+CVE-2026-97044
+
+# usr/local/bin/trivy (gobinary) - stdlib
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053

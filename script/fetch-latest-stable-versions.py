@@ -128,6 +128,28 @@ if not betterleaks_tag:
 
 versions["BETTERLEAKS_VERSION"] = betterleaks_tag
 
+# TFLint, as regras embutidas e o Conftest (GitHub Releases - latest stable)
+IAC_REPOS = {
+    "TFLINT_VERSION": "terraform-linters/tflint",
+    "TFLINT_RULESET_AWS_VERSION": "terraform-linters/tflint-ruleset-aws",
+    "TFLINT_RULESET_AZURE_VERSION": "terraform-linters/tflint-ruleset-azurerm",
+    "TFLINT_RULESET_GOOGLE_VERSION": "terraform-linters/tflint-ruleset-google",
+    "CONFTEST_VERSION": "open-policy-agent/conftest",
+}
+
+for iac_key, iac_repo in IAC_REPOS.items():
+  response = fetch_text(f"https://api.github.com/repos/{iac_repo}/releases/latest", "application/vnd.github+json")
+  iac_tag = json.loads(response).get("tag_name", "").lstrip("v")
+
+  if not iac_tag:
+    raise RuntimeError(f"Could not parse {iac_key} from {iac_repo} releases")
+
+  versions[iac_key] = iac_tag
+
+# Checkov (PyPI, de onde o Dockerfile instala: a release do GitHub sai antes do pacote)
+checkov_package = json.loads(fetch_text("https://pypi.org/pypi/checkov/json"))
+versions["CHECKOV_VERSION"] = checkov_package["info"]["version"]
+
 # --- Trava de major -----------------------------------------------------------
 # O histórico só é consultado quando a versão mais recente é de uma major acima da
 # que está em versions.env.
@@ -212,6 +234,15 @@ def docker_history(current, latest):
   }
 
 
+def checkov_history(*_):
+  """Versões publicadas no PyPI, com a data do primeiro arquivo de cada uma."""
+  return {
+      version: date.fromisoformat(min(item["upload_time"] for item in files)[:10])
+      for version, files in checkov_package["releases"].items()
+      if files and not all(item["yanked"] for item in files)
+  }
+
+
 HISTORY = {
     "AWSCLI_VERSION": aws_history,
     "GCLOUD_VERSION": gcloud_history,
@@ -223,6 +254,12 @@ HISTORY = {
     "TRIVY_VERSION": lambda *_: github_history("aquasecurity/trivy"),
     "HADOLINT_VERSION": lambda *_: github_history("hadolint/hadolint"),
     "BETTERLEAKS_VERSION": lambda *_: github_history("betterleaks/betterleaks"),
+    "TFLINT_VERSION": lambda *_: github_history(IAC_REPOS["TFLINT_VERSION"]),
+    "TFLINT_RULESET_AWS_VERSION": lambda *_: github_history(IAC_REPOS["TFLINT_RULESET_AWS_VERSION"]),
+    "TFLINT_RULESET_AZURE_VERSION": lambda *_: github_history(IAC_REPOS["TFLINT_RULESET_AZURE_VERSION"]),
+    "TFLINT_RULESET_GOOGLE_VERSION": lambda *_: github_history(IAC_REPOS["TFLINT_RULESET_GOOGLE_VERSION"]),
+    "CONFTEST_VERSION": lambda *_: github_history(IAC_REPOS["CONFTEST_VERSION"]),
+    "CHECKOV_VERSION": checkov_history,
 }
 
 in_use = read_versions_env()

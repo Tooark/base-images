@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Test major hold rule
-        run: python3 -m unittest discover -s script/tests
+        run: python3 -m unittest discover -s script/tests -p test_major_hold.py
 
       # Majors novas ficam em espera por 3 semanas (script/major_hold.py)
       - name: Fetch latest stable versions
@@ -41,7 +41,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           source versions.env
           git add versions.env ./*/.trivyignore
-          git commit -m "chore(versions): AWS ${AWSCLI_VERSION} | GCloud ${GCLOUD_VERSION} | K8s ${KUBECTL_VERSION} | Tofu ${OPENTOFU_VERSION} | Sonar ${SONAR_CLI_VERSION} | Trivy ${TRIVY_VERSION} | Hadolint ${HADOLINT_VERSION} | Docker ${DOCKER_VERSION} | Buildx ${DOCKER_BUILDX_VERSION}"
+          git commit -m "chore(versions): AWS ${AWSCLI_VERSION} | GCloud ${GCLOUD_VERSION} | K8s ${KUBECTL_VERSION} | Tofu ${OPENTOFU_VERSION} | Sonar ${SONAR_CLI_VERSION} | Trivy ${TRIVY_VERSION} | Hadolint ${HADOLINT_VERSION} | TFLint ${TFLINT_VERSION} | Checkov ${CHECKOV_VERSION} | Conftest ${CONFTEST_VERSION} | Docker ${DOCKER_VERSION} | Buildx ${DOCKER_BUILDX_VERSION}"
           git push
 
       - name: Trigger image build workflow

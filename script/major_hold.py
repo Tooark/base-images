@@ -26,6 +26,8 @@ HOLD_DAYS_BY_TOOL = {
 TOOLS = {
     "AWSCLI_VERSION": ("AWS CLI", "https://raw.githubusercontent.com/aws/aws-cli/v2/CHANGELOG.rst"),
     "BETTERLEAKS_VERSION": ("Betterleaks", "https://github.com/betterleaks/betterleaks/releases"),
+    "CHECKOV_VERSION": ("Checkov", "https://pypi.org/project/checkov/#history"),
+    "CONFTEST_VERSION": ("Conftest", "https://github.com/open-policy-agent/conftest/releases"),
     "DOCKER_BUILDX_VERSION": ("Docker Buildx", "https://github.com/docker/buildx/releases"),
     "DOCKER_VERSION": ("Docker CLI", "https://docs.docker.com/engine/release-notes/"),
     "GCLOUD_VERSION": ("Google Cloud SDK", "https://cloud.google.com/sdk/docs/release-notes"),
@@ -33,6 +35,10 @@ TOOLS = {
     "KUBECTL_VERSION": ("kubectl", "https://kubernetes.io/releases/"),
     "OPENTOFU_VERSION": ("OpenTofu", "https://github.com/opentofu/opentofu/releases"),
     "SONAR_CLI_VERSION": ("Sonar Scanner CLI", "https://github.com/SonarSource/sonar-scanner-cli/releases"),
+    "TFLINT_RULESET_AWS_VERSION": ("TFLint ruleset AWS", "https://github.com/terraform-linters/tflint-ruleset-aws/releases"),
+    "TFLINT_RULESET_AZURE_VERSION": ("TFLint ruleset Azure", "https://github.com/terraform-linters/tflint-ruleset-azurerm/releases"),
+    "TFLINT_RULESET_GOOGLE_VERSION": ("TFLint ruleset Google", "https://github.com/terraform-linters/tflint-ruleset-google/releases"),
+    "TFLINT_VERSION": ("TFLint", "https://github.com/terraform-linters/tflint/releases"),
     "TRIVY_VERSION": ("Trivy", "https://github.com/aquasecurity/trivy/releases"),
 }
 

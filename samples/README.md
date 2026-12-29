@@ -20,6 +20,7 @@ Usage examples for the images in three scenarios:
 - ghcr.io/tooark/sonar-scanner:latest
 - ghcr.io/tooark/trivy-hadolint:latest
 - ghcr.io/tooark/security-scanner:latest
+- ghcr.io/tooark/iac-scanner:latest
 
 ## Dedicated examples: security-scanner
 
@@ -44,6 +45,19 @@ The local one runs every example, or only those of the commands you name:
 bash samples/security-scanner-local.sh
 bash samples/security-scanner-local.sh secret-scan full-scan
 ARK_EXIT_CODE=0 bash samples/security-scanner-local.sh full-scan
+```
+
+## Dedicated examples: iac-scanner
+
+The same three files for the `iac-scanner` image, which checks OpenTofu and Terraform code:
+
+- Full local usage: [iac-scanner-local.sh](iac-scanner-local.sh)
+- Full GitHub Actions: [iac-scanner-github-actions.yml](iac-scanner-github-actions.yml)
+- Full GitLab CI: [iac-scanner-gitlab-ci.yml](iac-scanner-gitlab-ci.yml)
+
+```bash
+bash samples/iac-scanner-local.sh
+ARK_EXIT_CODE=0 bash samples/iac-scanner-local.sh full-scan
 ```
 
 ## 1) Local usage (docker run)

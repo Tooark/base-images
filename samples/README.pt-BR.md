@@ -20,6 +20,7 @@ Exemplos de uso das imagens em três cenários:
 - ghcr.io/tooark/sonar-scanner:latest
 - ghcr.io/tooark/trivy-hadolint:latest
 - ghcr.io/tooark/security-scanner:latest
+- ghcr.io/tooark/iac-scanner:latest
 
 ## Exemplos dedicados: security-scanner
 
@@ -44,6 +45,19 @@ O local roda todos os exemplos, ou só os dos comandos que você informar:
 bash samples/security-scanner-local.sh
 bash samples/security-scanner-local.sh secret-scan full-scan
 ARK_EXIT_CODE=0 bash samples/security-scanner-local.sh full-scan
+```
+
+## Exemplos dedicados: iac-scanner
+
+Os mesmos três arquivos para a imagem `iac-scanner`, que verifica código OpenTofu e Terraform:
+
+- Uso local completo: [iac-scanner-local.sh](iac-scanner-local.sh)
+- GitHub Actions completo: [iac-scanner-github-actions.yml](iac-scanner-github-actions.yml)
+- GitLab CI completo: [iac-scanner-gitlab-ci.yml](iac-scanner-gitlab-ci.yml)
+
+```bash
+bash samples/iac-scanner-local.sh
+ARK_EXIT_CODE=0 bash samples/iac-scanner-local.sh full-scan
 ```
 
 ## 1) Uso local (docker run)

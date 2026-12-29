@@ -1,0 +1,147 @@
+# IaC Scanner: GitHub Actions sample with every parameter of the image.
+#
+# Every variable below shows its default, or is empty when there is none, unless the comment says
+# otherwise. In a real workflow keep only the ones you change.
+
+name: IaC Scanner Complete Sample
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iac_scanner_complete:
+    runs-on: ubuntu-latest
+    env:
+      SCANNER_IMAGE: ghcr.io/tooark/iac-scanner:latest # in production, pin a version
+    steps:
+      - uses: actions/checkout@v7
+
+      # Keeps the checks that Trivy downloads
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/trivy
+          key: iac-scanner-trivy-${{ runner.os }}
+
+      - name: Run full scan with every parameter
+        env:
+          # --- Exit code ----------------------------------------------------
+          # Decided after every tool has run: "1" fails the pipeline, "0" only reports.
+          # The other four override it per tool; empty = same as ARK_EXIT_CODE.
+          ARK_EXIT_CODE: "1"
+          TRIVY_EXIT_CODE: ""
+          TFLINT_EXIT_CODE: ""
+          CHECKOV_EXIT_CODE: ""
+          CONFTEST_EXIT_CODE: ""
+
+          # --- Trivy --------------------------------------------------------
+          TRIVY_SEVERITY: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # what goes into the report
+          TRIVY_SEVERITY_FAIL: "HIGH,CRITICAL" # what blocks the pipeline
+          TRIVY_TIMEOUT: "10m"
+          # Another format (sarif, table, ...) writes an extra report; the JSON one is always written
+          TRIVY_FORMAT: "json"
+          TRIVY_OUTPUT: "" # path of that extra report
+          # Empty = uses /workspace/.trivyignore when it exists; a missing file set here is an error
+          TRIVY_IGNOREFILE: ""
+          # "true" = uses the checks built into Trivy, without downloading
+          TRIVY_SKIP_CHECK_UPDATE: "false"
+          # Path inside the container, where the cache folder is mounted
+          TRIVY_CACHE_DIR: "/home/app/.cache/trivy"
+
+          # --- TFLint -------------------------------------------------------
+          # Empty = the .tflint.hcl of the project or, without one, the config of the image
+          TFLINT_CONFIG: ""
+          # Gate level (the report always keeps all levels): error|warning|notice|none
+          TFLINT_FAILURE_LEVEL: "error"
+          # "true" = downloads the plugins that the config asks for and the image does not have
+          TFLINT_INIT: "false"
+
+          # --- Checkov ------------------------------------------------------
+          # Any failed check blocks. "false" = findings are reported and never block
+          CHECKOV_FAIL_ON_FINDINGS: "true"
+          CKV_CHECK: "" # only these checks, e.g. "CKV_AWS_24,CKV_AWS_260"
+          CKV_SKIP_CHECK: "" # all but these checks
+          CKV_FRAMEWORK: "terraform,terraform_json,terraform_plan,cloudformation,kubernetes,ansible,arm,bicep,serverless"
+          # "true" = downloads the remote modules and checks their code
+          DOWNLOAD_EXTERNAL_MODULES: "false"
+          # "false" = asks the Prisma Cloud API for the documentation links
+          CHECKOV_SKIP_DOWNLOAD: "true"
+
+          # --- Conftest -----------------------------------------------------
+          # Comma-separated paths, e.g. "policy". Without policies Conftest does not run
+          CONFTEST_POLICY: ""
+          CONFTEST_DATA: ""
+          CONFTEST_NAMESPACE: "" # Rego packages, comma-separated; empty = all
+          CONFTEST_FILES: "*.tf,*.tf.json,*.tofu,*.tofu.json" # files that the policies receive
+          CONFTEST_COMBINE: "false" # "true" = gives all files to the policy at once
+          CONFTEST_FAIL_ON_WARN: "false" # "true" = warn rules block too
+
+          # --- Full scan ----------------------------------------------------
+          # Same as [path] and --tools
+          FULL_SCAN_PATH: "/workspace"
+          FULL_SCAN_TOOLS: "trivy,tflint,checkov,conftest"
+          IAC_LOG_MAX_FINDINGS: "20" # findings of each tool itemized in the log
+
+          # --- Reports and webhook ------------------------------------------
+          REPORT_DIR: "/reports" # path inside the container, where scan-reports is mounted
+          # Comma-separated URLs; without it nothing is sent
+          REPORT_URL: ${{ secrets.REPORT_URL }}
+          REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
+          REPORT_HEADERS: | # example, one header per line; default: none
+            X-Org: tooark
+            X-Environment: ci
+          REPORT_METHOD: "POST"
+          REPORT_TIMEOUT: "120" # seconds allowed for each upload
+          REPORT_FAIL_ON_ERROR: "false" # "true" = a failed upload fails the pipeline
+          REPORT_SEND_EACH_SCAN: "true" # single commands only; full-scan always sends
+
+          # --- Metadata of the report ---------------------------------------
+          # Detected from the GITHUB_* variables. Set only to override, or use the flags --branch,
+          # --commit, --user, --repository and --tag
+          CI_BRANCH: ""
+          CI_COMMIT: ""
+          CI_USER: ""
+          CI_REPOSITORY: ""
+          CI_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+          # --- Log colors ---------------------------------------------------
+          FORCE_COLOR: "1" # the container cannot see that it runs in a CI
+          NO_COLOR: "" # "1" turns the colors off
+        run: |
+          # The container runs as uid 1000 and has to write to both folders
+          mkdir -p scan-reports "$HOME/.cache/trivy"
+          chmod -R 777 scan-reports "$HOME/.cache/trivy"
+
+          # Records in the report exactly which scanner image ran
+          docker pull --quiet "$SCANNER_IMAGE"
+          export ARK_IMAGE_TAG="${SCANNER_IMAGE##*:}"
+          export ARK_IMAGE_DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$SCANNER_IMAGE" | cut -d@ -f2)"
+
+          # Only variable names go to this file: docker reads the values from the environment. This
+          # way every variable set above reaches the container, with no list of "-e" to keep in sync.
+          awk 'BEGIN {
+            for (name in ENVIRON)
+              if (name ~ /^(ARK|TRIVY|TFLINT|CHECKOV|CKV|CONFTEST|FULL_SCAN|IAC_LOG|REPORT)_/ ||
+                  name == "DOWNLOAD_EXTERNAL_MODULES" ||
+                  name ~ /^CI_(BRANCH|COMMIT|USER|REPOSITORY|TAG)$/ ||
+                  name ~ /^GITHUB_(ACTIONS|ACTOR|HEAD_REF|JOB|REF_NAME|REPOSITORY|RUN_ID|SERVER_URL|SHA)$/ ||
+                  name ~ /^(FORCE|NO)_COLOR$/)
+                print name
+          }' > "$RUNNER_TEMP/scanner.env"
+
+          docker run --rm \
+            -v "$PWD:/workspace:ro" \
+            -v "$PWD/scan-reports:/reports" \
+            -v "$HOME/.cache/trivy:/home/app/.cache/trivy" \
+            --env-file "$RUNNER_TEMP/scanner.env" \
+            "$SCANNER_IMAGE" \
+            full-scan
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iac-scanner-reports
+          path: scan-reports/

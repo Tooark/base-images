@@ -1345,6 +1345,9 @@
           <li><span class="lg sm"><img src="logos/trivy.svg" alt="" width="18" height="18" /></span>Trivy</li>
           <li><span class="lg sm"><img src="logos/hadolint.png" alt="" width="18" height="18" /></span>Hadolint</li>
           <li><span class="lg sm"><img src="logos/betterleaks.png" alt="" width="18" height="18" /></span>Betterleaks</li>
+          <li>TFLint</li>
+          <li>Checkov</li>
+          <li>Conftest</li>
         </ul>
       </header>
 
@@ -1361,9 +1364,10 @@
           <li><a href="#opentofu"><span class="n">07</span><span>OpenTofu</span></a></li>
           <li><a href="#sonar"><span class="n">08</span><span>SonarScanner</span></a></li>
           <li><a href="#seguranca"><span class="n">09</span><span>Scanner de segurança</span></a></li>
-          <li><a href="#assinatura"><span class="n">10</span><span>Verificar a assinatura</span></a></li>
-          <li><a href="#legado"><span class="n">11</span><span>Imagens legadas</span></a></li>
-          <li><a href="#contribuir"><span class="n">12</span><span>Build local</span></a></li>
+          <li><a href="#iac"><span class="n">10</span><span>Scanner de IaC</span></a></li>
+          <li><a href="#assinatura"><span class="n">11</span><span>Verificar a assinatura</span></a></li>
+          <li><a href="#legado"><span class="n">12</span><span>Imagens legadas</span></a></li>
+          <li><a href="#contribuir"><span class="n">13</span><span>Build local</span></a></li>
         </ol>
         <ol lang="en">
           <li><a href="#visao"><span class="n">01</span><span>Overview</span></a></li>
@@ -1375,9 +1379,10 @@
           <li><a href="#opentofu"><span class="n">07</span><span>OpenTofu</span></a></li>
           <li><a href="#sonar"><span class="n">08</span><span>SonarScanner</span></a></li>
           <li><a href="#seguranca"><span class="n">09</span><span>Security scanner</span></a></li>
-          <li><a href="#assinatura"><span class="n">10</span><span>Verify the signature</span></a></li>
-          <li><a href="#legado"><span class="n">11</span><span>Legacy images</span></a></li>
-          <li><a href="#contribuir"><span class="n">12</span><span>Local build</span></a></li>
+          <li><a href="#iac"><span class="n">10</span><span>IaC scanner</span></a></li>
+          <li><a href="#assinatura"><span class="n">11</span><span>Verify the signature</span></a></li>
+          <li><a href="#legado"><span class="n">12</span><span>Legacy images</span></a></li>
+          <li><a href="#contribuir"><span class="n">13</span><span>Local build</span></a></li>
         </ol>
       </nav>
 
@@ -1644,6 +1649,20 @@
                 <span class="tools">ark-tools · trivy · hadolint · betterleaks</span>
               </a>
             </li>
+            <li>
+              <a class="card" href="#img-iac-scanner">
+                <span class="top">
+                  <span class="logos">
+                    <span class="lg"><img src="logos/trivy.svg" alt="" width="24" height="24" /></span>
+                  </span>
+                  <span class="tag">:{{iac-scanner}}</span>
+                </span>
+                <span class="name">iac-scanner</span>
+                <p lang="pt-BR">Segurança, erros e regras próprias em código OpenTofu e Terraform, inclusive <code>.tofu</code>.</p>
+                <p lang="en">Security, errors and your own rules on OpenTofu and Terraform code, <code>.tofu</code> included.</p>
+                <span class="tools">ark-tools · trivy · tflint · checkov · conftest</span>
+              </a>
+            </li>
           </ul>
 
           <p lang="pt-BR">
@@ -1729,8 +1748,8 @@
             mesmo vale para <code>gcloud-cli</code>, <code>tofu</code> e
             <code>sonar-scanner</code>. As imagens compostas (<code>dockerx</code>,
             <code>tofu-aws</code>, <code>tofu-gcloud</code>,
-            <code>tofu-aws-gcloud</code> e <code>security-scanner</code>) têm
-            um contador próprio, que sobe no
+            <code>tofu-aws-gcloud</code>, <code>security-scanner</code> e
+            <code>iac-scanner</code>) têm um contador próprio, que sobe no
             mesmo nível — major, minor ou patch — da maior mudança entre as
             ferramentas principais dela. Por isso
             <code>tofu-gcloud:{{tofu-gcloud}}</code> traz OpenTofu
@@ -1743,8 +1762,8 @@
             same goes for <code>gcloud-cli</code>, <code>tofu</code> and
             <code>sonar-scanner</code>. Composite images (<code>dockerx</code>,
             <code>tofu-aws</code>, <code>tofu-gcloud</code>,
-            <code>tofu-aws-gcloud</code> and <code>security-scanner</code>)
-            carry their own counter, which moves at
+            <code>tofu-aws-gcloud</code>, <code>security-scanner</code> and
+            <code>iac-scanner</code>) carry their own counter, which moves at
             the same level — major, minor or patch — as the largest change among
             their main tools. That is why <code>tofu-gcloud:{{tofu-gcloud}}</code>
             ships OpenTofu {{tofu-gcloud:OPENTOFU_VERSION}}, not OpenTofu
@@ -1871,8 +1890,8 @@
                 <tr>
                   <td><code>ARK_ENTRYPOINT_CMD</code></td>
                   <td>
-                    <span lang="pt-BR">vazio; <code>ark-tools</code> no security-scanner</span>
-                    <span lang="en">empty; <code>ark-tools</code> in security-scanner</span>
+                    <span lang="pt-BR">vazio; <code>ark-tools</code> no security-scanner e no iac-scanner</span>
+                    <span lang="en">empty; <code>ark-tools</code> in security-scanner and iac-scanner</span>
                   </td>
                   <td><span lang="pt-BR">Comando colocado na frente dos argumentos.</span><span lang="en">Command placed in front of the arguments.</span></td>
                 </tr>
@@ -1930,7 +1949,7 @@
                 <tr>
                   <td><code>/home/app/.cache/trivy</code></td>
                   <td class="tool"><span class="lg xs"><img src="logos/trivy.svg" alt="" width="16" height="16" /></span>Trivy</td>
-                  <td><code>security-scanner</code> (<code>TRIVY_CACHE_DIR</code>)</td>
+                  <td><code>security-scanner</code>, <code>iac-scanner</code> (<code>TRIVY_CACHE_DIR</code>)</td>
                 </tr>
               </tbody>
             </table>
@@ -1960,17 +1979,17 @@
               <h4><span class="lg xs"><img src="logos/gitlab.svg" alt="" width="16" height="16" /></span>GitLab CI</h4>
               <p lang="pt-BR">
                 O runner mantém o entrypoint da imagem e entrega a ele o shell
-                do job, que roda como <code>app</code>. No security-scanner, que
-                prefixa <code>ark-tools</code>, limpe o entrypoint com
-                <code>entrypoint: [""]</code> e chame <code>ark-tools</code> no
-                <code>script</code>.
+                do job, que roda como <code>app</code>. Nos scanners
+                (<code>security-scanner</code> e <code>iac-scanner</code>), o
+                <code>ark-tools</code> repassa esse shell: basta chamar
+                <code>ark-tools</code> no <code>script</code>.
               </p>
               <p lang="en">
                 The runner keeps the image entrypoint and hands it the job's
-                shell, which runs as <code>app</code>. In security-scanner,
-                which prepends <code>ark-tools</code>, clear the entrypoint with
-                <code>entrypoint: [""]</code> and call <code>ark-tools</code> in
-                <code>script</code>.
+                shell, which runs as <code>app</code>. In the scanners
+                (<code>security-scanner</code> and <code>iac-scanner</code>),
+                <code>ark-tools</code> passes that shell through: just call
+                <code>ark-tools</code> in <code>script</code>.
               </p>
             </div>
           </div>
@@ -3621,8 +3640,234 @@ jobs:
         </section>
 
         <!-- ============ 10 ============ -->
-        <section id="assinatura">
+        <section id="iac">
           <span class="h2-num">10</span>
+          <h2 lang="pt-BR">Scanner de IaC</h2>
+          <h2 lang="en">IaC scanner</h2>
+          <p class="deck" lang="pt-BR">
+            Quatro ferramentas para código OpenTofu e Terraform atrás do mesmo
+            <code>ark-tools</code>: segurança, erros que só apareceriam no
+            apply e as suas próprias regras. Lê só o código — sem plan, sem
+            state e sem credencial de nuvem.
+          </p>
+          <p class="deck" lang="en">
+            Four tools for OpenTofu and Terraform code behind the same
+            <code>ark-tools</code>: security, errors that would only show up on
+            apply, and your own rules. It reads the code only — no plan, no
+            state and no cloud credentials.
+          </p>
+
+          <!-- iac-scanner -->
+          <article class="img" id="img-iac-scanner">
+            <div class="img-head">
+              <div class="logos">
+                <span class="lg md"><img src="logos/trivy.svg" alt="Trivy" width="32" height="32" /></span>
+              </div>
+              <div>
+                <h3>iac-scanner</h3>
+                <p class="img-ref">ghcr.io/tooark/iac-scanner:<b>{{iac-scanner}}</b> · release {{iac-scanner:DATE}}</p>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><span lang="pt-BR">Ferramenta</span><span lang="en">Tool</span></th>
+                    <th><span lang="pt-BR">Versão</span><span lang="en">Version</span></th>
+                    <th><span lang="pt-BR">Procura</span><span lang="en">Looks for</span></th>
+                    <th><span lang="pt-BR">Bloqueia com</span><span lang="en">Blocks on</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="tool"><span class="lg xs"><img src="logos/trivy.svg" alt="" width="16" height="16" /></span>Trivy</td>
+                    <td class="ver">{{iac-scanner:TRIVY_VERSION}}</td>
+                    <td><span lang="pt-BR">Configuração insegura, com severidade</span><span lang="en">Insecure configuration, with severity</span></td>
+                    <td><code>HIGH</code>, <code>CRITICAL</code></td>
+                  </tr>
+                  <tr>
+                    <td class="tool">TFLint</td>
+                    <td class="ver">{{iac-scanner:TFLINT_VERSION}}</td>
+                    <td><span lang="pt-BR">Erros que só apareceriam no apply e más práticas; regras de AWS, Azure e Google Cloud incluídas</span><span lang="en">Errors that only show up on apply, and bad practices; AWS, Azure and Google Cloud rules included</span></td>
+                    <td><code>error</code></td>
+                  </tr>
+                  <tr>
+                    <td class="tool">Checkov</td>
+                    <td class="ver">{{iac-scanner:CHECKOV_VERSION}}</td>
+                    <td><span lang="pt-BR">Políticas de segurança e compliance, inclusive entre recursos</span><span lang="en">Security and compliance policies, across resources too</span></td>
+                    <td><span lang="pt-BR">qualquer check que falhar</span><span lang="en">any failed check</span></td>
+                  </tr>
+                  <tr>
+                    <td class="tool">Conftest</td>
+                    <td class="ver">{{iac-scanner:CONFTEST_VERSION}}</td>
+                    <td><span lang="pt-BR">As suas regras, em Rego; só roda quando recebe políticas</span><span lang="en">Your own rules, in Rego; only runs when it gets policies</span></td>
+                    <td><span lang="pt-BR">regras <code>deny</code> e <code>violation</code></span><span lang="en"><code>deny</code> and <code>violation</code> rules</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4 lang="pt-BR">Início rápido</h4>
+            <h4 lang="en">Quick start</h4>
+            <p lang="pt-BR">
+              O projeto pode ser montado só para leitura. O segundo comando
+              inclui as políticas da pasta <code>policy</code>.
+            </p>
+            <p lang="en">
+              The project can be mounted read-only. The second command adds the
+              policies in the <code>policy</code> directory.
+            </p>
+<pre><code>mkdir -p scan-reports &amp;&amp; chmod 777 scan-reports
+
+docker run --rm \
+  -v "$PWD":/workspace:ro \
+  -v "$PWD/scan-reports":/reports \
+  ghcr.io/tooark/iac-scanner:{{iac-scanner}} \
+  full-scan
+
+docker run --rm \
+  -v "$PWD":/workspace:ro \
+  -v "$PWD/scan-reports":/reports \
+  ghcr.io/tooark/iac-scanner:{{iac-scanner}} \
+  full-scan --policy policy</code></pre>
+
+            <h4 lang="pt-BR">Arquivos <code>.tofu</code></h4>
+            <h4 lang="en"><code>.tofu</code> files</h4>
+            <p lang="pt-BR">
+              Nenhuma das quatro ferramentas lê <code>.tofu</code>: elas pulam
+              o arquivo e saem com sucesso. O <code>ark-tools</code> faz uma
+              cópia temporária com os nomes em <code>.tf</code>, escaneia a
+              cópia e mostra os nomes originais no log e nos relatórios. O
+              projeto não é alterado.
+            </p>
+            <p lang="en">
+              None of the four tools reads <code>.tofu</code>: they skip the
+              file and exit with success. <code>ark-tools</code> makes a
+              temporary copy with <code>.tf</code> names, scans the copy, and
+              shows the original names in the log and in the reports. The
+              project is not changed.
+            </p>
+
+            <h4 lang="pt-BR">Exit codes</h4>
+            <h4 lang="en">Exit codes</h4>
+            <p lang="pt-BR">
+              Iguais aos do security-scanner: <code>0</code> passou,
+              <code>1</code> um gate bloqueou, <code>2</code> erro. Código que
+              não pode ser lido é erro, mesmo quando a ferramenta o ignora.
+              <code>ARK_EXIT_CODE=0</code> só relata, e
+              <code>TRIVY_EXIT_CODE</code>, <code>TFLINT_EXIT_CODE</code>,
+              <code>CHECKOV_EXIT_CODE</code> e <code>CONFTEST_EXIT_CODE</code>
+              valem para uma ferramenta.
+            </p>
+            <p lang="en">
+              The same as in security-scanner: <code>0</code> passed,
+              <code>1</code> a gate blocked, <code>2</code> error. Code that
+              cannot be read is an error, even when the tool ignores it.
+              <code>ARK_EXIT_CODE=0</code> only reports, and
+              <code>TRIVY_EXIT_CODE</code>, <code>TFLINT_EXIT_CODE</code>,
+              <code>CHECKOV_EXIT_CODE</code> and
+              <code>CONFTEST_EXIT_CODE</code> apply to one tool.
+            </p>
+            <div class="warn">
+              <span class="label" lang="pt-BR">Projeto existente</span>
+              <span class="label" lang="en">Existing project</span>
+              <p lang="pt-BR">
+                O Checkov não informa severidade sem uma conta na Prisma Cloud,
+                então qualquer check que falhe bloqueia. Para começar, deixe-o
+                só relatar, com <code>CHECKOV_EXIT_CODE=0</code>.
+              </p>
+              <p lang="en">
+                Checkov gives no severity without a Prisma Cloud account, so
+                any failed check blocks. To get started, let it only report,
+                with <code>CHECKOV_EXIT_CODE=0</code>.
+              </p>
+            </div>
+
+            <h4 lang="pt-BR">Relatórios</h4>
+            <h4 lang="en">Reports</h4>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><span lang="pt-BR">Arquivo</span><span lang="en">File</span></th>
+                    <th>Schema</th>
+                    <th><span lang="pt-BR">Conteúdo</span><span lang="en">Content</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>ark-iac-report.json</code></td>
+                    <td><code>ark-iac-report</code> 1.0</td>
+                    <td><span lang="pt-BR">Achados das quatro ferramentas no mesmo formato</span><span lang="en">Findings of the four tools in one format</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>full-scan-report.json</code></td>
+                    <td><code>ark-report-tools</code> 1.4</td>
+                    <td><span lang="pt-BR">O envelope do security-scanner, com a saída original de cada ferramenta; é o que vai para <code>REPORT_URL</code></span><span lang="en">The security-scanner envelope, with the original output of each tool; this is what goes to <code>REPORT_URL</code></span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4 lang="pt-BR">No CI</h4>
+            <h4 lang="en">In CI</h4>
+            <div class="tabs">
+              <div class="tab-bar" role="tablist">
+                <button type="button" role="tab" data-tab="gh"><span class="lg xs"><img src="logos/githubactions.svg" alt="" width="16" height="16" /></span>GitHub Actions</button>
+                <button type="button" role="tab" data-tab="gl"><span class="lg xs"><img src="logos/gitlab.svg" alt="" width="16" height="16" /></span>GitLab CI</button>
+              </div>
+              <div class="tab-panel" data-panel="gh">
+                <p class="panel-label">GitHub Actions</p>
+<pre><code>- name: IaC scan
+  run: |
+    mkdir -p scan-reports &amp;&amp; chmod 777 scan-reports
+    docker run --rm \
+      -v "$GITHUB_WORKSPACE:/workspace:ro" \
+      -v "$GITHUB_WORKSPACE/scan-reports:/reports" \
+      -e GITHUB_ACTIONS -e GITHUB_REF_NAME -e GITHUB_SHA \
+      -e GITHUB_REPOSITORY -e GITHUB_ACTOR \
+      -e GITHUB_RUN_ID -e GITHUB_JOB -e GITHUB_SERVER_URL \
+      ghcr.io/tooark/iac-scanner:{{iac-scanner:MINOR}} \
+      full-scan</code></pre>
+              </div>
+              <div class="tab-panel" data-panel="gl">
+                <p class="panel-label">GitLab CI</p>
+<pre><code>iac_scan:
+  stage: test
+  image: ghcr.io/tooark/iac-scanner:{{iac-scanner:MINOR}}
+  variables:
+    REPORT_DIR: "$CI_PROJECT_DIR/scan-reports"
+  script:
+    - ark-tools full-scan
+  artifacts:
+    when: always
+    paths: [scan-reports/]</code></pre>
+              </div>
+            </div>
+            <p lang="pt-BR">
+              A referência completa — todos os comandos e variáveis, como
+              aceitar um achado, módulos remotos e limites conhecidos — está no
+              README da imagem.
+            </p>
+            <p lang="en">
+              The full reference — every command and variable, how to accept a
+              finding, remote modules and known limits — is in the image's
+              README.
+            </p>
+
+            <ul class="facts">
+              <li><a href="https://github.com/Tooark/base-images/tree/main/iac-scanner" target="_blank" rel="noopener"><b>README</b></a></li>
+              <li><a href="https://github.com/Tooark/base-images/pkgs/container/iac-scanner" target="_blank" rel="noopener"><b>ghcr.io</b></a></li>
+              <li><a href="https://github.com/Tooark/base-images/releases?q=iac-scanner&amp;expanded=true" target="_blank" rel="noopener"><b>Releases</b></a></li>
+              <li><a href="https://github.com/Tooark/base-images/blob/main/iac-scanner/schemas/ark-iac-report.schema.v1.0.json" target="_blank" rel="noopener"><b>JSON Schema</b></a></li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- ============ 11 ============ -->
+        <section id="assinatura">
+          <span class="h2-num">11</span>
           <h2 lang="pt-BR">Verificar a assinatura</h2>
           <h2 lang="en">Verify the signature</h2>
           <p class="deck" lang="pt-BR">
@@ -3678,9 +3923,9 @@ jobs:
           </p>
         </section>
 
-        <!-- ============ 11 ============ -->
+        <!-- ============ 12 ============ -->
         <section id="legado">
-          <span class="h2-num">11</span>
+          <span class="h2-num">12</span>
           <h2 lang="pt-BR">Imagens legadas</h2>
           <h2 lang="en">Legacy images</h2>
           <p class="deck" lang="pt-BR">
@@ -3863,9 +4108,9 @@ jobs:
           </div>
         </section>
 
-        <!-- ============ 12 ============ -->
+        <!-- ============ 13 ============ -->
         <section id="contribuir">
-          <span class="h2-num">12</span>
+          <span class="h2-num">13</span>
           <h2 lang="pt-BR">Build local e contribuição</h2>
           <h2 lang="en">Local build and contributing</h2>
           <p class="deck" lang="pt-BR">

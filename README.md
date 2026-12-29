@@ -50,6 +50,7 @@ All images share the same base (`debian:13-slim`), run as the non-root user (`ap
 | `tofu-gcloud`          | OpenTofu + Google Cloud SDK + kubectl                                       | [tofu-gcloud/README.md](tofu-gcloud/README.md)                   |
 | `tofu-aws-gcloud`      | OpenTofu + AWS CLI v2 + Google Cloud SDK + kubectl                          | [tofu-aws-gcloud/README.md](tofu-aws-gcloud/README.md)           |
 | `security-scanner`     | Trivy + Hadolint + BetterLeaks + `ark-tools` wrapper for scans and reports  | [security-scanner/README.md](security-scanner/README.md)         |
+| `iac-scanner`          | Trivy + TFLint + Checkov + Conftest + `ark-tools` for OpenTofu/Terraform    | [iac-scanner/README.md](iac-scanner/README.md)                   |
 | `sonar-scanner`        | Sonar Scanner CLI for analysis in CI/CD pipelines                           | [sonar-scanner/README.md](sonar-scanner/README.md)               |
 | `terraform`            | Terraform CLI (deprecated)                                                  | [terraform/README.md](terraform/README.md)                       |
 | `terraform-aws`        | Terraform + AWS CLI v2 + kubectl (deprecated)                               | [terraform-aws/README.md](terraform-aws/README.md)               |
@@ -72,6 +73,12 @@ Dedicated examples for security-scanner:
 - Full local run: [samples/security-scanner-local.sh](samples/security-scanner-local.sh)
 - Full GitHub Actions pipeline: [samples/security-scanner-github-actions.yml](samples/security-scanner-github-actions.yml)
 - Full GitLab CI pipeline: [samples/security-scanner-gitlab-ci.yml](samples/security-scanner-gitlab-ci.yml)
+
+Dedicated examples for iac-scanner:
+
+- Full local run: [samples/iac-scanner-local.sh](samples/iac-scanner-local.sh)
+- Full GitHub Actions pipeline: [samples/iac-scanner-github-actions.yml](samples/iac-scanner-github-actions.yml)
+- Full GitLab CI pipeline: [samples/iac-scanner-gitlab-ci.yml](samples/iac-scanner-gitlab-ci.yml)
 
 ---
 
@@ -142,7 +149,7 @@ When the `update-versions.py` script detects a new tool version, it:
 
 1. Choose the image from the catalog in [Image documentation](#image-documentation).
 2. Follow the quick start and the variables in the chosen image's README.
-3. Use the examples in [samples/README.md](samples/README.md) and the dedicated security-scanner files for initial integration.
+3. Use the examples in [samples/README.md](samples/README.md) and the dedicated security-scanner and iac-scanner files for initial integration.
 4. For releases and version updates, use the scripts in the [script/](script/) folder.
 
 ---

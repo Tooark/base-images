@@ -13,6 +13,7 @@ IMAGES=(
   dockerx
   gcloud-cli
   tofu
+  iac-scanner
   security-scanner
   sonar-scanner
   terraform
@@ -42,7 +43,7 @@ Exemplos:
 Imagens suportadas:
   aws-cli, dockerx, gcloud-cli,
   tofu, tofu-aws, tofu-gcloud, tofu-aws-gcloud,
-  security-scanner, sonar-scanner, trivy-hadolint
+  iac-scanner, security-scanner, sonar-scanner, trivy-hadolint
 EOF
 }
 
@@ -94,6 +95,19 @@ build_image() {
         --build-arg OPENTOFU_VERSION="${OPENTOFU_VERSION}" \
         -t tofu:latest \
         "${ROOT_DIR}/tofu"
+      ;;
+    iac-scanner)
+      docker build \
+        --build-arg TRIVY_VERSION="${TRIVY_VERSION}" \
+        --build-arg TFLINT_VERSION="${TFLINT_VERSION}" \
+        --build-arg TFLINT_RULESET_AWS_VERSION="${TFLINT_RULESET_AWS_VERSION}" \
+        --build-arg TFLINT_RULESET_AZURE_VERSION="${TFLINT_RULESET_AZURE_VERSION}" \
+        --build-arg TFLINT_RULESET_GOOGLE_VERSION="${TFLINT_RULESET_GOOGLE_VERSION}" \
+        --build-arg CHECKOV_VERSION="${CHECKOV_VERSION}" \
+        --build-arg CONFTEST_VERSION="${CONFTEST_VERSION}" \
+        --build-arg IAC_SCANNER_VERSION="${IAC_SCANNER_VERSION}" \
+        -t iac-scanner:latest \
+        "${ROOT_DIR}/iac-scanner"
       ;;
     security-scanner)
       docker build \

@@ -1,0 +1,113 @@
+# IaC Scanner: GitLab CI sample with every parameter of the image.
+#
+# Every variable below shows its default, or is empty when there is none, unless the comment says
+# otherwise. In a real pipeline keep only the ones you change.
+# The job runs inside the scanner image, so it needs no Docker service, and every variable of the
+# job (GITLAB_CI, CI_PIPELINE_ID, ...) reaches ark-tools without being passed one by one.
+
+stages:
+  - security
+
+iac_scanner_complete:
+  stage: security
+  image: ghcr.io/tooark/iac-scanner:$SCANNER_TAG
+  variables:
+    SCANNER_TAG: "latest" # in production, pin a version
+
+    # --- Exit code ------------------------------------------------------------
+    # Decided after every tool has run: "1" fails the pipeline, "0" only reports.
+    # The other four override it per tool; empty = same as ARK_EXIT_CODE.
+    ARK_EXIT_CODE: "1"
+    TRIVY_EXIT_CODE: ""
+    TFLINT_EXIT_CODE: ""
+    CHECKOV_EXIT_CODE: ""
+    CONFTEST_EXIT_CODE: ""
+
+    # --- Trivy ----------------------------------------------------------------
+    TRIVY_SEVERITY: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL" # what goes into the report
+    TRIVY_SEVERITY_FAIL: "HIGH,CRITICAL" # what blocks the pipeline
+    TRIVY_TIMEOUT: "10m"
+    # Another format (sarif, table, ...) writes an extra report; the JSON one is always written
+    TRIVY_FORMAT: "json"
+    TRIVY_OUTPUT: "" # path of that extra report
+    # Empty = uses .trivyignore when it exists; a missing file set here is an error
+    TRIVY_IGNOREFILE: ""
+    TRIVY_SKIP_CHECK_UPDATE: "false" # "true" = uses the checks built into Trivy, without downloading
+    # Inside the project, because GitLab only caches files from there
+    TRIVY_CACHE_DIR: "$CI_PROJECT_DIR/.cache/trivy"
+
+    # --- TFLint ---------------------------------------------------------------
+    # Empty = the .tflint.hcl of the project or, without one, the config of the image
+    TFLINT_CONFIG: ""
+    # Gate level (the report always keeps all levels): error|warning|notice|none
+    TFLINT_FAILURE_LEVEL: "error"
+    TFLINT_INIT: "false" # "true" = downloads the plugins that the config asks for and the image does not have
+
+    # --- Checkov --------------------------------------------------------------
+    # Any failed check blocks. "false" = findings are reported and never block
+    CHECKOV_FAIL_ON_FINDINGS: "true"
+    CKV_CHECK: "" # only these checks, e.g. "CKV_AWS_24,CKV_AWS_260"
+    CKV_SKIP_CHECK: "" # all but these checks
+    CKV_FRAMEWORK: "terraform,terraform_json,terraform_plan,cloudformation,kubernetes,ansible,arm,bicep,serverless"
+    DOWNLOAD_EXTERNAL_MODULES: "false" # "true" = downloads the remote modules and checks their code
+    CHECKOV_SKIP_DOWNLOAD: "true" # "false" = asks the Prisma Cloud API for the documentation links
+
+    # --- Conftest -------------------------------------------------------------
+    # Comma-separated paths, e.g. "policy". Without policies Conftest does not run
+    CONFTEST_POLICY: ""
+    CONFTEST_DATA: ""
+    CONFTEST_NAMESPACE: "" # Rego packages, comma-separated; empty = all
+    CONFTEST_FILES: "*.tf,*.tf.json,*.tofu,*.tofu.json" # files that the policies receive
+    CONFTEST_COMBINE: "false" # "true" = gives all files to the policy at once
+    CONFTEST_FAIL_ON_WARN: "false" # "true" = warn rules block too
+
+    # --- Full scan ------------------------------------------------------------
+    # Same as [path] and --tools
+    FULL_SCAN_PATH: "$CI_PROJECT_DIR"
+    FULL_SCAN_TOOLS: "trivy,tflint,checkov,conftest"
+    IAC_LOG_MAX_FINDINGS: "20" # findings of each tool itemized in the log
+
+    # --- Reports and webhook --------------------------------------------------
+    # Inside the project, because GitLab only keeps artifacts from there
+    REPORT_DIR: "$CI_PROJECT_DIR/scan-reports"
+    # Create these in the CI/CD settings, as masked variables. They reach the job on their own, and
+    # without REPORT_URL nothing is sent:
+    #   REPORT_URL     comma-separated URLs that receive the report
+    #   REPORT_TOKEN   Bearer token
+    REPORT_HEADERS: | # example, one header per line; default: none
+      X-Org: tooark
+      X-Environment: ci
+    REPORT_METHOD: "POST"
+    REPORT_TIMEOUT: "120" # seconds allowed for each upload
+    REPORT_FAIL_ON_ERROR: "false" # "true" = a failed upload fails the pipeline
+    REPORT_SEND_EACH_SCAN: "true" # single commands only; full-scan always sends
+
+    # --- Metadata of the report -----------------------------------------------
+    # Detected from GitLab. Set only to override, or use the flags --branch, --commit, --user,
+    # --repository and --tag
+    CI_BRANCH: ""
+    CI_COMMIT: ""
+    CI_USER: ""
+    CI_REPOSITORY: ""
+    CI_TAG: ""
+    # Scanner image that ran. The digest is only known when the image is pinned by it
+    ARK_IMAGE_TAG: "$SCANNER_TAG"
+    ARK_IMAGE_DIGEST: ""
+
+    # --- Log colors -----------------------------------------------------------
+    FORCE_COLOR: "" # GitLab already turns them on; "0" turns them off
+    NO_COLOR: "" # "1" turns them off
+  cache:
+    key: iac-scanner-trivy
+    paths:
+      - .cache/trivy
+  script:
+    - ark-tools full-scan
+  # To let findings (1) pass with a warning and still stop when a tool fails (2):
+  # allow_failure:
+  #   exit_codes: 1
+  artifacts:
+    when: always
+    paths:
+      - scan-reports/
+    expire_in: 7 days

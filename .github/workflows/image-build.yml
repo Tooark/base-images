@@ -103,6 +103,7 @@ jobs:
           - sonar-scanner
           - dockerx
           - security-scanner
+          - iac-scanner
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -224,13 +225,15 @@ jobs:
           echo "BUILD_ARGS=$BUILD_ARGS"  >> "$GITHUB_ENV"
 
       # Roda na imagem montada, com os binários dela: se uma ferramenta mudar de
-      # contrato (como o Betterleaks na v2), o job para antes de publicar.
-      - name: Test ark-tools (security-scanner only)
-        if: ${{ steps.detect.outputs.build == 'true' && matrix.image == 'security-scanner' }}
+      # contrato (como o Betterleaks na v2), o job para antes de publicar. O primeiro
+      # teste confere que as funções copiadas entre as duas imagens continuam iguais.
+      - name: Test ark-tools (scanner images only)
+        if: ${{ steps.detect.outputs.build == 'true' && contains(fromJSON('["security-scanner", "iac-scanner"]'), matrix.image) }}
         run: |
           set -eu
+          python3 -m unittest discover -s script/tests -p test_ark_tools_shared.py
           docker run --rm --network none --user app --entrypoint bash \
-            -v "$GITHUB_WORKSPACE/security-scanner:/src:ro" \
+            -v "$GITHUB_WORKSPACE/${{ matrix.image }}:/src:ro" \
             "$SCAN_IMAGE" -c 'bash /src/tests/run-tests.sh && bash /src/tests/run-smoke.sh'
 
       - name: Restore Trivy DB cache
@@ -414,6 +417,12 @@ jobs:
                 DOCKER_VERSION)         TOOL_NAME="Docker CLI" ;;
                 DOCKER_BUILDX_VERSION)  TOOL_NAME="Docker Buildx" ;;
                 BETTERLEAKS_VERSION)    TOOL_NAME="Betterleaks" ;;
+                TFLINT_VERSION)         TOOL_NAME="TFLint" ;;
+                TFLINT_RULESET_AWS_VERSION)    TOOL_NAME="TFLint ruleset AWS" ;;
+                TFLINT_RULESET_AZURE_VERSION)  TOOL_NAME="TFLint ruleset Azure" ;;
+                TFLINT_RULESET_GOOGLE_VERSION) TOOL_NAME="TFLint ruleset Google" ;;
+                CHECKOV_VERSION)        TOOL_NAME="Checkov" ;;
+                CONFTEST_VERSION)       TOOL_NAME="Conftest" ;;
                 *)                      continue ;;
               esac
               TOOLS_TABLE="${TOOLS_TABLE}| ${TOOL_NAME} | \`${val}\` |\n"

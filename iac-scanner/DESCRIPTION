@@ -1,0 +1,1 @@
+IaC scanner for OpenTofu and Terraform with Trivy, TFLint, Checkov and Conftest for Linux/amd64 and Linux/arm64

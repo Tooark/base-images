@@ -50,6 +50,7 @@ Todas as imagens compartilham a mesma base (`debian:13-slim`), rodam como usuár
 | `tofu-gcloud`          | OpenTofu + Google Cloud SDK + kubectl                                        | [tofu-gcloud/README.md](tofu-gcloud/README.md)                   |
 | `tofu-aws-gcloud`      | OpenTofu + AWS CLI v2 + Google Cloud SDK + kubectl                           | [tofu-aws-gcloud/README.md](tofu-aws-gcloud/README.md)           |
 | `security-scanner`     | Trivy + Hadolint + BetterLeaks + wrapper `ark-tools` para scans e relatórios | [security-scanner/README.md](security-scanner/README.md)         |
+| `iac-scanner`          | Trivy + TFLint + Checkov + Conftest + `ark-tools` para OpenTofu/Terraform    | [iac-scanner/README.md](iac-scanner/README.md)                   |
 | `sonar-scanner`        | Sonar Scanner CLI para análises em pipelines CI/CD                           | [sonar-scanner/README.md](sonar-scanner/README.md)               |
 | `terraform`            | Terraform CLI (deprecated)                                                   | [terraform/README.md](terraform/README.md)                       |
 | `terraform-aws`        | Terraform + AWS CLI v2 + kubectl (deprecated)                                | [terraform-aws/README.md](terraform-aws/README.md)               |
@@ -72,6 +73,12 @@ Exemplos dedicados para security-scanner:
 - Execução local completa: [samples/security-scanner-local.sh](samples/security-scanner-local.sh)
 - Pipeline completo no GitHub Actions: [samples/security-scanner-github-actions.yml](samples/security-scanner-github-actions.yml)
 - Pipeline completo no GitLab CI: [samples/security-scanner-gitlab-ci.yml](samples/security-scanner-gitlab-ci.yml)
+
+Exemplos dedicados para iac-scanner:
+
+- Execução local completa: [samples/iac-scanner-local.sh](samples/iac-scanner-local.sh)
+- Pipeline completo no GitHub Actions: [samples/iac-scanner-github-actions.yml](samples/iac-scanner-github-actions.yml)
+- Pipeline completo no GitLab CI: [samples/iac-scanner-gitlab-ci.yml](samples/iac-scanner-gitlab-ci.yml)
 
 ---
 
@@ -142,7 +149,7 @@ Quando o script `update-versions.py` detecta uma nova versão de ferramenta, ele
 
 1. Escolha a imagem pelo catálogo em [Documentações das imagens](#documentações-das-imagens).
 2. Siga o início rápido e as variáveis no README da imagem escolhida.
-3. Use os exemplos em [samples/README.md](samples/README.md) e os arquivos dedicados do security-scanner para integração inicial.
+3. Use os exemplos em [samples/README.md](samples/README.md) e os arquivos dedicados do security-scanner e do iac-scanner para integração inicial.
 4. Para releases e atualizações de versão, use os scripts da pasta [script/](script/).
 
 ---

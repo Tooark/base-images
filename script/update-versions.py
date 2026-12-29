@@ -142,6 +142,15 @@ COMPOSITE_VERSION_RULES = {
     "TOFU_AWS_GCLOUD_VERSION": ["OPENTOFU_VERSION", "AWSCLI_VERSION", "GCLOUD_VERSION"],
     "DOCKERX_VERSION": ["DOCKER_VERSION", "DOCKER_BUILDX_VERSION"],
     "SECURITY_SCANNER_VERSION": ["TRIVY_VERSION", "HADOLINT_VERSION", "BETTERLEAKS_VERSION"],
+    "IAC_SCANNER_VERSION": [
+        "TRIVY_VERSION",
+        "TFLINT_VERSION",
+        "TFLINT_RULESET_AWS_VERSION",
+        "TFLINT_RULESET_AZURE_VERSION",
+        "TFLINT_RULESET_GOOGLE_VERSION",
+        "CHECKOV_VERSION",
+        "CONFTEST_VERSION",
+    ],
 }
 
 # Mapeamento de cada chave de versão para TODAS as imagens impactadas.
@@ -151,9 +160,15 @@ VERSION_KEY_TO_DIRS = {
     "GCLOUD_VERSION": ["gcloud-cli", "tofu-gcloud", "tofu-aws-gcloud"],
     "KUBECTL_VERSION": ["aws-cli", "gcloud-cli", "tofu", "tofu-aws", "tofu-gcloud", "tofu-aws-gcloud"],
     "OPENTOFU_VERSION": ["tofu", "tofu-aws", "tofu-gcloud", "tofu-aws-gcloud"],
-    "TRIVY_VERSION": ["security-scanner"],
+    "TRIVY_VERSION": ["security-scanner", "iac-scanner"],
     "HADOLINT_VERSION": ["security-scanner"],
     "BETTERLEAKS_VERSION": ["security-scanner"],
+    "TFLINT_VERSION": ["iac-scanner"],
+    "TFLINT_RULESET_AWS_VERSION": ["iac-scanner"],
+    "TFLINT_RULESET_AZURE_VERSION": ["iac-scanner"],
+    "TFLINT_RULESET_GOOGLE_VERSION": ["iac-scanner"],
+    "CHECKOV_VERSION": ["iac-scanner"],
+    "CONFTEST_VERSION": ["iac-scanner"],
     "DOCKER_VERSION": ["dockerx", "aws-cli", "gcloud-cli"],
     "DOCKER_BUILDX_VERSION": ["dockerx", "aws-cli", "gcloud-cli"],
     "SONAR_CLI_VERSION": ["sonar-scanner"],
@@ -166,6 +181,7 @@ COMPOSITE_KEY_TO_DIRS = {
     "TOFU_AWS_GCLOUD_VERSION": ["tofu-aws-gcloud"],
     "DOCKERX_VERSION": ["dockerx"],
     "SECURITY_SCANNER_VERSION": ["security-scanner"],
+    "IAC_SCANNER_VERSION": ["iac-scanner"],
 }
 
 with open("latest_versions.json", "r", encoding="utf-8") as f:
