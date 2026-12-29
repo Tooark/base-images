@@ -23,33 +23,44 @@ security_scanner_complete:
     REPORT_SBOM_METHOD: "POST"
     REPORT_SBOM_FAIL_ON_ERROR: "false"
 
+    # Exit code, decided after every tool has run: "1" fails the pipeline, "0" only reports.
+    # TRIVY_EXIT_CODE, HADOLINT_EXIT_CODE and BETTERLEAKS_EXIT_CODE override it per tool;
+    # empty = same as ARK_EXIT_CODE.
+    ARK_EXIT_CODE: "1"
+    TRIVY_EXIT_CODE: ""
+    HADOLINT_EXIT_CODE: ""
+    BETTERLEAKS_EXIT_CODE: ""
+
     TRIVY_SEVERITY: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
     TRIVY_IGNORE_UNFIXED: "false"
     TRIVY_SEVERITY_FAIL: "HIGH,CRITICAL"
     TRIVY_IGNORE_UNFIXED_FAIL: "true"
-    TRIVY_EXIT_CODE: "1"
     TRIVY_FORMAT: "json"
     TRIVY_OUTPUT: ""
     TRIVY_TIMEOUT: "10m"
     TRIVY_SCANNERS: "vuln,secret,misconfig,license"
     TRIVY_ALL_PACKAGES: "true"
-    TRIVY_IGNOREFILE: "/workspace/.trivyignore"
+    # Empty = uses /workspace/.trivyignore when it exists; a missing file set here is an error
+    TRIVY_IGNOREFILE: ""
     TRIVY_SERVER: ""
     TRIVY_TOKEN: ""
     TRIVY_TOKEN_AS_FLAG: "false"
     TRIVY_SERVER_REQUIRED: "false"
 
-    BETTERLEAKS_CONFIG: "/workspace/.betterleaks.toml"
-    BETTERLEAKS_BASELINE: "/workspace/.betterleaks-baseline.json"
-    BETTERLEAKS_FORMAT: "json"
+    # Files are only used when set here, and a missing file is an error. Examples:
+    # "/workspace/.betterleaks.toml" (v2 format), "/workspace/.betterleaksignore"
+    # and "/workspace/.betterleaks-baseline.json" (a previous betterleaks.json).
+    BETTERLEAKS_CONFIG: ""
+    BETTERLEAKS_IGNORE_FILE: ""
+    BETTERLEAKS_BASELINE: ""
     BETTERLEAKS_OUTPUT: ""
     BETTERLEAKS_NO_GIT: "false"
-    BETTERLEAKS_EXIT_CODE: "1"
     BETTERLEAKS_FAIL_ON_FINDINGS: "true"
     # Percent masked in the report (0-100): "80" keeps 20% visible; "0" = clear
     BETTERLEAKS_REDACT: "100"
 
-    HADOLINT_CONFIG: "/workspace/.hadolint.yaml"
+    # E.g. "/workspace/.hadolint.yaml"; a missing file is an error
+    HADOLINT_CONFIG: ""
     HADOLINT_FORMAT: "json"
     # Gate level (report always keeps all levels): error|warning|info|style|none
     HADOLINT_FAILURE_LEVEL: "warning"
@@ -71,16 +82,19 @@ security_scanner_complete:
     CI_REPOSITORY: "$CI_PROJECT_PATH"
     CI_TAG: "$CI_COMMIT_TAG"
   script:
-    - mkdir -p "$CI_PROJECT_DIR/scan-reports"
+    # The container runs as uid 1000 and has to write to this folder
+    - mkdir -p "$CI_PROJECT_DIR/scan-reports" && chmod 777 "$CI_PROJECT_DIR/scan-reports"
     - |
       docker run --rm \
         -v "$CI_PROJECT_DIR:/workspace" \
         -v "$CI_PROJECT_DIR/scan-reports:/reports" \
         -e REPORT_URL -e REPORT_TOKEN -e REPORT_HEADERS -e REPORT_METHOD -e REPORT_FAIL_ON_ERROR -e REPORT_SEND_EACH_SCAN \
         -e REPORT_SBOM_URL -e REPORT_SBOM_TOKEN -e REPORT_SBOM_HEADERS -e REPORT_SBOM_METHOD -e REPORT_SBOM_FAIL_ON_ERROR \
-        -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_EXIT_CODE -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
+        -e FORCE_COLOR=1 \
+        -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE -e HADOLINT_EXIT_CODE -e BETTERLEAKS_EXIT_CODE \
+        -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
         -e TRIVY_SCANNERS -e TRIVY_ALL_PACKAGES -e TRIVY_IGNOREFILE -e TRIVY_SERVER -e TRIVY_TOKEN -e TRIVY_TOKEN_AS_FLAG -e TRIVY_SERVER_REQUIRED \
-        -e BETTERLEAKS_CONFIG -e BETTERLEAKS_BASELINE -e BETTERLEAKS_FORMAT -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_EXIT_CODE -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
+        -e BETTERLEAKS_CONFIG -e BETTERLEAKS_IGNORE_FILE -e BETTERLEAKS_BASELINE -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
         -e HADOLINT_CONFIG -e HADOLINT_FORMAT -e HADOLINT_FAILURE_LEVEL \
         -e SBOM_FORMAT \
         -e FULL_SCAN_PATH -e FULL_SCAN_DOCKERFILES -e FULL_SCAN_MODE -e FULL_SCAN_SKIP_IMAGE -e FULL_SCAN_SKIP_LINT -e FULL_SCAN_SKIP_SECRETS \

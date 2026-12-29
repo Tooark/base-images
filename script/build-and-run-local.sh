@@ -210,7 +210,7 @@ scan_image() {
     -v "${reports_dir}":/reports \
     -e TRIVY_CACHE_DIR=/home/app/.cache/trivy \
     -e TRIVY_FORMAT=table \
-    -e TRIVY_EXIT_CODE=0 \
+    -e ARK_EXIT_CODE=0 \
     -e TRIVY_IGNORE_UNFIXED=true \
     -e TRIVY_SEVERITY=HIGH,CRITICAL \
     security-scanner:latest \

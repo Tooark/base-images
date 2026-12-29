@@ -223,6 +223,16 @@ jobs:
           echo "SCAN_IMAGE=$SCAN_IMAGE" >> "$GITHUB_ENV"
           echo "BUILD_ARGS=$BUILD_ARGS"  >> "$GITHUB_ENV"
 
+      # Roda na imagem montada, com os binários dela: se uma ferramenta mudar de
+      # contrato (como o Betterleaks na v2), o job para antes de publicar.
+      - name: Test ark-tools (security-scanner only)
+        if: ${{ steps.detect.outputs.build == 'true' && matrix.image == 'security-scanner' }}
+        run: |
+          set -eu
+          docker run --rm --network none --user app --entrypoint bash \
+            -v "$GITHUB_WORKSPACE/security-scanner:/src:ro" \
+            "$SCAN_IMAGE" -c 'bash /src/tests/run-tests.sh && bash /src/tests/run-smoke.sh'
+
       - name: Restore Trivy DB cache
         if: ${{ steps.detect.outputs.build == 'true' }}
         id: trivy-cache

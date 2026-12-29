@@ -71,7 +71,7 @@ COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 COPY --chmod=0755 ark-tools.sh /usr/local/bin/ark-tools
 
 # Copia o JSON Schema do relatório ark-report-tools (referência local)
-COPY schemas/ark-report-tools.schema.v1.3.json /usr/local/share/ark-tools/ark-report-tools.schema.v1.3.json
+COPY schemas/ark-report-tools.schema.v1.4.json /usr/local/share/ark-tools/ark-report-tools.schema.v1.4.json
 
 # Remove CR e BOM do wrapper e do entrypoint (proteção contra arquivos vindos de Windows)
 RUN sed -i '1s/^\xEF\xBB\xBF//' /usr/local/bin/ark-tools \
@@ -103,6 +103,8 @@ WORKDIR /workspace
 # a tag/digest exatos usados na execução.
 # LANG/LC_ALL=C.UTF-8 garante que nomes de arquivo e conteúdo com acento sejam
 # tratados como UTF-8 pelo bash/coreutils do wrapper e pelas ferramentas.
+# TRIVY_DISABLE_TELEMETRY/TRIVY_SKIP_VERSION_CHECK evitam que o Trivy envie dados
+# de uso e consulte a versão mais nova a cada scan (a versão é fixada na imagem).
 ENV LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     ARK_IMAGE_FAMILY=security-scanner \
@@ -111,8 +113,10 @@ ENV LANG=C.UTF-8 \
     ARK_RUNTIME_USER=app \
     ARK_ENTRYPOINT_CMD=/usr/local/bin/ark-tools \
     TRIVY_CACHE_DIR=/home/app/.cache/trivy \
+    TRIVY_DISABLE_TELEMETRY=true \
+    TRIVY_SKIP_VERSION_CHECK=true \
     REPORT_DIR=/reports \
-    ARK_REPORT_SCHEMA=/usr/local/share/ark-tools/ark-report-tools.schema.v1.3.json
+    ARK_REPORT_SCHEMA=/usr/local/share/ark-tools/ark-report-tools.schema.v1.4.json
 
 # Entrypoint auto-configura acesso ao Docker (ajusta GID do socket)
 # e faz o drop de privilégios para 'app' via gosu em runtime.

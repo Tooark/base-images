@@ -3293,7 +3293,7 @@ jobs:
                   <tr>
                     <td><code>secret-scan</code></td>
                     <td><code>ss</code></td>
-                    <td><span lang="pt-BR">Árvore de trabalho e histórico do git</span><span lang="en">Working tree and git history</span></td>
+                    <td><span lang="pt-BR">Histórico do git; com <code>--no-git</code>, os arquivos</span><span lang="en">Git history; with <code>--no-git</code>, the files</span></td>
                     <td><code>betterleaks.json</code></td>
                   </tr>
                   <tr>
@@ -3310,7 +3310,7 @@ jobs:
               <code>ark-report-&lt;comando&gt;.json</code>; no
               <code>full-scan</code>, o envelope é o próprio
               <code>full-scan-report.json</code>. O formato é o
-              <code>ark-report-tools</code> v1.3, com metadados de branch,
+              <code>ark-report-tools</code> v1.4, com metadados de branch,
               commit e pipeline detectados do GitHub Actions, GitLab CI, Azure
               DevOps, Bitbucket ou Jenkins.
             </p>
@@ -3319,7 +3319,7 @@ jobs:
               <code>ark-report-&lt;command&gt;.json</code> envelope; for
               <code>full-scan</code>, the envelope is
               <code>full-scan-report.json</code> itself. The format is
-              <code>ark-report-tools</code> v1.3, with branch, commit and
+              <code>ark-report-tools</code> v1.4, with branch, commit and
               pipeline metadata detected from GitHub Actions, GitLab CI, Azure
               DevOps, Bitbucket or Jenkins.
             </p>
@@ -3331,33 +3331,53 @@ jobs:
                 <h4><span class="lg xs"><img src="logos/trivy.svg" alt="" width="16" height="16" /></span>Trivy</h4>
                 <p lang="pt-BR">Falha quando uma severidade de <code>TRIVY_SEVERITY_FAIL</code> (<code>HIGH,CRITICAL</code>) tem correção disponível.</p>
                 <p lang="en">Fails when a severity in <code>TRIVY_SEVERITY_FAIL</code> (<code>HIGH,CRITICAL</code>) has a fix available.</p>
-                <span class="off" lang="pt-BR">desligar → TRIVY_EXIT_CODE=0</span>
-                <span class="off" lang="en">turn off → TRIVY_EXIT_CODE=0</span>
+                <span class="off" lang="pt-BR">só relatar → TRIVY_EXIT_CODE=0</span>
+                <span class="off" lang="en">report only → TRIVY_EXIT_CODE=0</span>
               </div>
               <div class="gate tone-hadolint">
                 <h4><span class="lg xs"><img src="logos/hadolint.png" alt="" width="16" height="16" /></span>Hadolint</h4>
                 <p lang="pt-BR">Falha a partir do nível de <code>HADOLINT_FAILURE_LEVEL</code> (<code>error</code>).</p>
                 <p lang="en">Fails at or above the level in <code>HADOLINT_FAILURE_LEVEL</code> (<code>error</code>).</p>
-                <span class="off" lang="pt-BR">desligar → HADOLINT_FAILURE_LEVEL=none</span>
-                <span class="off" lang="en">turn off → HADOLINT_FAILURE_LEVEL=none</span>
+                <span class="off" lang="pt-BR">só relatar → HADOLINT_EXIT_CODE=0</span>
+                <span class="off" lang="en">report only → HADOLINT_EXIT_CODE=0</span>
               </div>
               <div class="gate tone-betterleaks">
                 <h4><span class="lg xs"><img src="logos/betterleaks.png" alt="" width="16" height="16" /></span>Betterleaks</h4>
                 <p lang="pt-BR">Falha quando qualquer segredo é encontrado. O log mostra regra, arquivo e linha, nunca o segredo.</p>
                 <p lang="en">Fails when any secret is found. The log shows rule, file and line, never the secret.</p>
-                <span class="off" lang="pt-BR">desligar → BETTERLEAKS_FAIL_ON_FINDINGS=false</span>
-                <span class="off" lang="en">turn off → BETTERLEAKS_FAIL_ON_FINDINGS=false</span>
+                <span class="off" lang="pt-BR">só relatar → BETTERLEAKS_EXIT_CODE=0</span>
+                <span class="off" lang="en">report only → BETTERLEAKS_EXIT_CODE=0</span>
               </div>
             </div>
             <p lang="pt-BR">
-              O relatório sempre traz tudo; o gate só decide o exit code. Exit
-              <code>1</code> é gate disparado, <code>2</code> é erro de uso
-              (argumento ou caminho inválido).
+              Todas as ferramentas rodam até o fim, e só então o
+              <code>ark-tools</code> decide o exit code. <code>1</code> é gate
+              disparado, <code>2</code> é erro: uma ferramenta falhou ou o uso
+              é inválido.
             </p>
             <p lang="en">
-              The report always carries everything; the gate only decides the
-              exit code. Exit <code>1</code> means a gate tripped,
-              <code>2</code> is a usage error (bad argument or path).
+              Every tool runs to the end, and only then does
+              <code>ark-tools</code> decide the exit code. <code>1</code> means
+              a gate tripped, <code>2</code> is an error: a tool failed or the
+              usage is invalid.
+            </p>
+            <p lang="pt-BR">
+              Para só relatar, sem derrubar o pipeline, use
+              <code>ARK_EXIT_CODE=0</code>. As variáveis de cada ferramenta
+              sobrescrevem a geral: com <code>ARK_EXIT_CODE=0</code> e
+              <code>BETTERLEAKS_EXIT_CODE=1</code>, só o Betterleaks falha o job.
+              O <code>0</code> vale também para ferramenta que não conseguiu
+              rodar; nesse caso o log destaca <code>EXECUTION FAILED</code> em
+              vermelho, e o relatório traz <code>scan_status: failed</code>.
+            </p>
+            <p lang="en">
+              To only report, without failing the pipeline, use
+              <code>ARK_EXIT_CODE=0</code>. Each tool's variable overrides the
+              general one: with <code>ARK_EXIT_CODE=0</code> and
+              <code>BETTERLEAKS_EXIT_CODE=1</code>, only Betterleaks fails the
+              job. <code>0</code> also covers a tool that failed to run; the log
+              then highlights <code>EXECUTION FAILED</code> in red, and the
+              report has <code>scan_status: failed</code>.
             </p>
 
             <h4 lang="pt-BR">Início rápido</h4>
@@ -3496,6 +3516,16 @@ jobs:
                 </thead>
                 <tbody>
                   <tr>
+                    <td><code>ARK_EXIT_CODE</code></td>
+                    <td><code>1</code></td>
+                    <td><span lang="pt-BR">Exit code quando um gate dispara; <code>0</code> só relata</span><span lang="en">Exit code when a gate trips; <code>0</code> only reports</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>TRIVY_EXIT_CODE</code><br /><code>HADOLINT_EXIT_CODE</code><br /><code>BETTERLEAKS_EXIT_CODE</code></td>
+                    <td><code>ARK_EXIT_CODE</code></td>
+                    <td><span lang="pt-BR">Sobrescreve o geral para uma ferramenta</span><span lang="en">Overrides the general one for one tool</span></td>
+                  </tr>
+                  <tr>
                     <td><code>TRIVY_SEVERITY</code></td>
                     <td><code>UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL</code></td>
                     <td><span lang="pt-BR">Severidades que entram no relatório</span><span lang="en">Severities included in the report</span></td>
@@ -3561,7 +3591,7 @@ jobs:
               <li><a href="https://github.com/Tooark/base-images/tree/main/security-scanner" target="_blank" rel="noopener"><b>README</b></a></li>
               <li><a href="https://github.com/Tooark/base-images/pkgs/container/security-scanner" target="_blank" rel="noopener"><b>ghcr.io</b></a></li>
               <li><a href="https://github.com/Tooark/base-images/releases?q=security-scanner&amp;expanded=true" target="_blank" rel="noopener"><b>Releases</b></a></li>
-              <li><a href="https://github.com/Tooark/base-images/blob/main/security-scanner/schemas/ark-report-tools.schema.v1.3.json" target="_blank" rel="noopener"><b>JSON Schema v1.3</b></a></li>
+              <li><a href="https://github.com/Tooark/base-images/blob/main/security-scanner/schemas/ark-report-tools.schema.v1.4.json" target="_blank" rel="noopener"><b>JSON Schema v1.4</b></a></li>
             </ul>
 
             <div class="siblings">
@@ -3786,9 +3816,9 @@ jobs:
                   <td class="term">Envelope</td>
                   <td><code>ark-report-tools</code> v1.1</td>
                   <td>
-                    <code>ark-report-tools</code> v1.3
-                    <span lang="pt-BR">— ganha <code>image_family</code> e <code>image</code></span>
-                    <span lang="en">— adds <code>image_family</code> and <code>image</code></span>
+                    <code>ark-report-tools</code> v1.4
+                    <span lang="pt-BR">— ganha <code>image_family</code>, <code>image</code>, <code>scan_status</code>, <code>exit_code</code> e <code>steps</code></span>
+                    <span lang="en">— adds <code>image_family</code>, <code>image</code>, <code>scan_status</code>, <code>exit_code</code> and <code>steps</code></span>
                   </td>
                 </tr>
                 <tr>
@@ -3810,23 +3840,25 @@ jobs:
             <span class="label" lang="en">On the first run</span>
             <p lang="pt-BR">
               Dois gates passam a valer sem configuração nenhuma: o do Hadolint
-              e o do Betterleaks, que olha também o histórico do git. Para
+              e o do Betterleaks, que olha o histórico do git. Para
               trocar a imagem sem travar o pipeline, comece com
-              <code>HADOLINT_FAILURE_LEVEL=none</code> e
-              <code>--skip-secrets</code>, e ligue um gate de cada vez. Para o
+              <code>HADOLINT_EXIT_CODE=0</code> e
+              <code>BETTERLEAKS_EXIT_CODE=0</code>, que relatam sem bloquear,
+              e tire um de cada vez. Para o
               Betterleaks ver o histórico, faça o checkout completo
               (<code>fetch-depth: 0</code> / <code>GIT_DEPTH: "0"</code>). Quem
-              consome o webhook precisa aceitar o envelope v1.3.
+              consome o webhook precisa aceitar o envelope v1.4.
             </p>
             <p lang="en">
               Two gates take effect with no configuration at all: Hadolint's,
-              and Betterleaks', which also reads the git history. To switch
+              and Betterleaks', which reads the git history. To switch
               images without blocking the pipeline, start with
-              <code>HADOLINT_FAILURE_LEVEL=none</code> and
-              <code>--skip-secrets</code>, then turn one gate on at a time. For
+              <code>HADOLINT_EXIT_CODE=0</code> and
+              <code>BETTERLEAKS_EXIT_CODE=0</code>, which report without
+              blocking, then remove one at a time. For
               Betterleaks to see the history, do a full checkout
               (<code>fetch-depth: 0</code> / <code>GIT_DEPTH: "0"</code>).
-              Whoever consumes the webhook has to accept the v1.3 envelope.
+              Whoever consumes the webhook has to accept the v1.4 envelope.
             </p>
           </div>
         </section>

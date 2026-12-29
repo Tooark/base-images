@@ -1,0 +1,545 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tooark:schemas:ark-report-tools:1.4",
+  "title": "ark-report-tools",
+  "description": "Envelope padronizado para relatórios gerados pelas imagens da família ark-* (security-scanner, iac-scanner, dast-scanner, trivy-hadolint).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "version",
+    "timestamp",
+    "command",
+    "target",
+    "tool",
+    "report"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ark-report-tools",
+      "description": "Identificador fixo do envelope."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "Versão do envelope (ex.: 1.4)."
+    },
+    "image_family": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "security-scanner",
+        "iac-scanner",
+        "dast-scanner",
+        "trivy-hadolint",
+        "unknown",
+        null
+      ],
+      "description": "Família/imagem que gerou o relatório. Útil para roteamento e analytics."
+    },
+    "image": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Imagem ark-* que EXECUTOU o scan (o scanner), não o alvo — o alvo fica em 'target'. Preenchida a partir de ARK_IMAGE_NAME / ARK_IMAGE_VERSION / ARK_IMAGE_TAG / ARK_IMAGE_DIGEST.",
+      "additionalProperties": true,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Nome/repositório da imagem (ex.: 'ghcr.io/tooark/security-scanner'). Sem ARK_IMAGE_NAME, cai para o valor de image_family."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Versão da imagem gravada no build (ex.: '1.9.0')."
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Tag efetivamente usada na execução (ex.: '1.9', 'latest'). Sem ARK_IMAGE_TAG, cai para o valor de 'version'."
+        },
+        "digest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "Digest da imagem, quando conhecido (informado via ARK_IMAGE_DIGEST)."
+        },
+        "reference": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Referência completa: 'name@digest' quando o digest é conhecido, senão 'name:tag'."
+        }
+      }
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Momento da geração do relatório (ISO 8601 UTC)."
+    },
+    "command": {
+      "type": "string",
+      "enum": [
+        "image-scan",
+        "filesystem-scan",
+        "config-scan",
+        "repo-scan",
+        "dockerfile-lint",
+        "secret-scan",
+        "full-scan",
+        "terraform-scan",
+        "kubernetes-scan",
+        "cloudformation-scan",
+        "checkov-scan",
+        "kics-scan",
+        "terrascan-scan",
+        "tflint-scan",
+        "yaml-lint",
+        "nuclei-scan",
+        "zap-scan",
+        "dast-scan"
+      ],
+      "description": "Comando do ark-tools que gerou o relatório."
+    },
+    "target": {
+      "type": "string",
+      "description": "Alvo do scan (imagem:tag, path local ou URL de repositório)."
+    },
+    "tool": {
+      "type": "string",
+      "description": "Ferramenta ou combinação (ex.: 'trivy', 'betterleaks', 'trivy+hadolint+betterleaks', 'checkov+tflint+yamllint')."
+    },
+    "scan_status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "failed"
+      ],
+      "description": "'success' = todas as ferramentas pedidas rodaram até o fim (com ou sem findings). 'failed' = ao menos uma falhou, então a ausência de findings não significa que o alvo está limpo."
+    },
+    "exit_code": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Código de saída do comando, decidido depois que todas as ferramentas rodaram e antes do envio do relatório. 0 não significa ausência de falhas: o usuário pode ter escolhido não derrubar o pipeline (ver 'scan_status' e 'steps'). No security-scanner os defaults são 1 = um gate bloqueou e 2 = erro de execução."
+    },
+    "steps": {
+      "type": "array",
+      "description": "Uma entrada por ferramenta executada ou pulada. Separa 'rodou e não achou nada' de 'não rodou'.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "name",
+          "tool",
+          "scan_status",
+          "exit_code"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "Identificador da etapa. No full-scan é a mesma chave usada em 'results' (ex.: 'secret_scan')."
+          },
+          "tool": {
+            "type": "string",
+            "description": "Ferramenta da etapa (ex.: 'trivy')."
+          },
+          "tool_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Versão da ferramenta, quando conhecida."
+          },
+          "scan_status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "skipped"
+            ],
+            "description": "'skipped' = etapa desligada ou sem nada a verificar."
+          },
+          "gate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "passed",
+              "failed",
+              "disabled",
+              null
+            ],
+            "description": "Resultado do gate, registrado mesmo quando não derruba o comando. 'disabled' = gate desligado (HADOLINT_FAILURE_LEVEL=none, BETTERLEAKS_FAIL_ON_FINDINGS=false). null = não avaliado."
+          },
+          "findings": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Total de findings no relatório, de qualquer severidade. null = desconhecido."
+          },
+          "exit_code": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Código que a etapa provoca no comando. 0 com 'scan_status' ou 'gate' igual a 'failed' = a falha foi registrada, mas não derruba o pipeline."
+          }
+        }
+      }
+    },
+    "sbom_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica se a geração de SBOM foi solicitada (--sbom). O SBOM é um arquivo separado, não embutido no envelope."
+    },
+    "list_all_pkgs": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indica se Trivy foi executado com --list-all-pkgs (inventário completo)."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Metadados de SCM/CI coletados na execução.",
+      "additionalProperties": true,
+      "properties": {
+        "scm": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "branch": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "commit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-fA-F]{7,64}$"
+            },
+            "commit_short": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-fA-F]{7,12}$"
+            },
+            "repository": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tag": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "ci": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "platform": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "gitlab",
+                "github",
+                "azure",
+                "bitbucket",
+                "jenkins",
+                null,
+                ""
+              ]
+            },
+            "user": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pipeline_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "job_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "scan_context": {
+          "type": "object",
+          "description": "Contexto adicional (preenchido por comandos compostos como full-scan).",
+          "additionalProperties": true,
+          "properties": {
+            "scan_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scan_mode": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "fs",
+                "repo",
+                "nuclei",
+                "zap-active",
+                "dast",
+                null,
+                ""
+              ]
+            },
+            "dockerfiles": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "report": {
+      "description": "Payload bruto da ferramenta. A estrutura varia por ferramenta e versão. null em comandos compostos (ver 'results') ou quando a ferramenta falhou (ver 'scan_status').",
+      "type": [
+        "object",
+        "array",
+        "null"
+      ]
+    },
+    "results": {
+      "description": "Apenas para comandos compostos (full-scan, dast-scan) — agrega sub-relatórios. Etapa pulada ou que falhou fica null.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Relatórios nativos preservados em arquivos à parte.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "path",
+          "format",
+          "media_type",
+          "sha256",
+          "size_bytes"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "media_type": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "enum": [
+              "image-scan",
+              "filesystem-scan",
+              "config-scan",
+              "repo-scan",
+              "dockerfile-lint",
+              "secret-scan",
+              "full-scan"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "scan_status",
+          "exit_code",
+          "steps"
+        ],
+        "properties": {
+          "steps": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "full-scan"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "image_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "source_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "secret_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Relatório do Betterleaks v2: { schema_version, findings[], scan }. Até o envelope 1.3 era o array de findings da v1."
+              },
+              "dockerfile_lints": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Um item { file, report } por Dockerfile verificado."
+              },
+              "terraform_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "kubernetes_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "kics_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "terrascan_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "tflint_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "yaml_lint": {
+                "type": [
+                  "object",
+                  "array",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "dast-scan"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "results",
+          "scan_status",
+          "exit_code"
+        ],
+        "properties": {
+          "results": {
+            "type": "object",
+            "required": [
+              "nuclei_scan",
+              "zap_scan"
+            ],
+            "properties": {
+              "nuclei_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "zap_scan": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

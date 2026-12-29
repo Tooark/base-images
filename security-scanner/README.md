@@ -25,6 +25,7 @@ any repository.
 - [`.trivyignore`](#trivyignore)
 - [SBOM](#sbom)
 - [Failure gates](#failure-gates)
+- [Exit codes](#exit-codes)
 - [Webhook](#report-delivery-webhook)
 - [Recommended mounts](#recommended-mounts)
 - [Examples](#practical-examples)
@@ -41,16 +42,18 @@ any repository.
 
 - **Trivy** (image, filesystem, config, repository, secrets via scanner)
 - **Hadolint** (Dockerfile lint)
-- **Betterleaks** (git/dir secrets detection with optional history)
+- **Betterleaks** v2 (secret detection in the git history or in the files)
 - Minimal Debian base with a non-root user
 - Compatible with linux/amd64 and linux/arm64
 - Consolidated `full-scan` command (Trivy + Hadolint + Betterleaks)
 - Optional SBOM generation (CycloneDX/SPDX)
 - Full package inventory (`--list-all-pkgs`)
 - CI/SCM auto-detection (GitLab/GitHub/Azure/Bitbucket/Jenkins)
-- Standardized webhook envelope (`ark-report-tools v1.3`)
+- Standardized webhook envelope (`ark-report-tools v1.4`)
 - Trivy Server + local fallback
 - Failure gates configurable per severity
+- Exit code decided once, after every tool has run, and configurable for all of them or per tool
+- A tool that fails to run is reported as failed, never as a clean result
 
 ---
 
@@ -74,7 +77,7 @@ any repository.
 | Hadolint          | `/usr/local/bin/hadolint`                                      |
 | Betterleaks       | `/usr/local/bin/betterleaks`                                   |
 | CLI wrapper       | `/usr/local/bin/ark-tools`                                     |
-| JSON Schema       | `/usr/local/share/ark-tools/ark-report-tools.schema.v1.3.json` |
+| JSON Schema       | `/usr/local/share/ark-tools/ark-report-tools.schema.v1.4.json` |
 | Runtime deps      | `bash`, `curl`, `jq`, `git`, `ca-certificates`, `gosu`         |
 | Default user      | `app` (non-root)                                               |
 | `WORKDIR`         | `/workspace`                                                   |
@@ -97,12 +100,16 @@ docker run --rm ghcr.io/tooark/security-scanner:latest version
 Full scan (image + source + secrets + Dockerfile):
 
 ```bash
+mkdir -p scan-reports && chmod 777 scan-reports
 docker run --rm \
   -v "$PWD":/workspace:ro \
   -v "$PWD/scan-reports":/reports \
   ghcr.io/tooark/security-scanner:latest \
   full-scan myapp:latest --path /workspace
 ```
+
+> The container runs as uid 1000. If `scan-reports` does not exist, Docker creates it as root and the container cannot
+> write to it: the log then warns that the reports went to `/tmp/ark-reports`, inside the container.
 
 ---
 
@@ -117,7 +124,7 @@ ark-tools filesystem-scan [--sbom[=fmt]] [path] [-- <extras>]                   
 ark-tools config-scan [path] [-- <extras>]                                        # Trivy IaC config
 ark-tools repo-scan [path|url] [-- <extras>]                                      # Trivy repo
 ark-tools dockerfile-lint [file] [-- <extras>]                                    # Hadolint
-ark-tools secret-scan [--no-git] [--baseline <file>] [path] [-- <extras>]         # Betterleaks
+ark-tools secret-scan [--no-git] [--ignore-file|--baseline <file>] [path] [-- <extras>]  # Betterleaks
 ark-tools full-scan [opts] <image> [-- <extras>]                                  # Combo
 ark-tools send-report <file>                                                      # Manual webhook
 ```
@@ -146,21 +153,32 @@ Metadata flags applicable to **all** scan commands:
 
 ## Environment variables
 
+### Exit code
+
+| Variable                | Default         | Description                                                          |
+| ----------------------- | --------------- | -------------------------------------------------------------------- |
+| `ARK_EXIT_CODE`         | `1`             | Exit code when a tool finds something that blocks; `0` = report only |
+| `TRIVY_EXIT_CODE`       | `ARK_EXIT_CODE` | Overrides it for Trivy                                               |
+| `HADOLINT_EXIT_CODE`    | `ARK_EXIT_CODE` | Overrides it for Hadolint                                            |
+| `BETTERLEAKS_EXIT_CODE` | `ARK_EXIT_CODE` | Overrides it for Betterleaks                                         |
+
+Values from `0` to `255`; empty counts as not set, and an invalid value logs a warning and becomes `1`. See
+[Exit codes](#exit-codes).
+
 ### Trivy (general)
 
-| Variable                    | Default                            | Description                                                          |
-| --------------------------- | ---------------------------------- | -------------------------------------------------------------------- |
-| `TRIVY_SEVERITY`            | `UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL` | Severities included in the report                                    |
-| `TRIVY_IGNORE_UNFIXED`      | `false`                            | Drops vulnerabilities without a fix from the **report**              |
-| `TRIVY_SEVERITY_FAIL`       | `HIGH,CRITICAL`                    | Severities that trigger the gate                                     |
-| `TRIVY_IGNORE_UNFIXED_FAIL` | `true`                             | Gate blocks only on vulnerabilities that have a fix                  |
-| `TRIVY_EXIT_CODE`           | `1`                                | `0` disables the gate                                                |
-| `TRIVY_FORMAT`              | `json`                             | `json`, `sarif`, `table`, `cyclonedx`, `spdx-json`                   |
-| `TRIVY_OUTPUT`              | per command                        | Output path                                                          |
-| `TRIVY_TIMEOUT`             | `10m`                              | Timeout                                                              |
-| `TRIVY_SCANNERS`            | Trivy default                      | E.g., `vuln,secret,misconfig,license`                                |
-| `TRIVY_ALL_PACKAGES`        | `true`                             | Adds `--list-all-pkgs` (auto-disabled on `config-scan` and non-JSON) |
-| `TRIVY_IGNOREFILE`          | auto-detect                        | Path to `.trivyignore`                                               |
+| Variable                    | Default                            | Description                                                                               |
+| --------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `TRIVY_SEVERITY`            | `UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL` | Severities included in the report                                                         |
+| `TRIVY_IGNORE_UNFIXED`      | `false`                            | Drops vulnerabilities without a fix from the **report**                                   |
+| `TRIVY_SEVERITY_FAIL`       | `HIGH,CRITICAL`                    | Severities that trigger the gate                                                          |
+| `TRIVY_IGNORE_UNFIXED_FAIL` | `true`                             | Gate blocks only on vulnerabilities that have a fix                                       |
+| `TRIVY_FORMAT`              | `json`                             | `json`, `sarif`, `table`, `cyclonedx`, `spdx-json`; the JSON report is always written too |
+| `TRIVY_OUTPUT`              | per command                        | Output path. `full-scan` uses it only for a non-JSON format with `--skip-image`           |
+| `TRIVY_TIMEOUT`             | `10m`                              | Timeout                                                                                   |
+| `TRIVY_SCANNERS`            | Trivy default                      | E.g., `vuln,secret,misconfig,license`                                                     |
+| `TRIVY_ALL_PACKAGES`        | `true`                             | Adds `--list-all-pkgs` (auto-disabled on `config-scan` and non-JSON)                      |
+| `TRIVY_IGNOREFILE`          | auto-detect                        | Path to `.trivyignore`; a missing file is an error                                        |
 
 ### Trivy Server (optional)
 
@@ -173,32 +191,36 @@ Metadata flags applicable to **all** scan commands:
 
 ### Hadolint
 
-| Variable                    | Default     | Description                                             |
-| --------------------------- | ----------- | ------------------------------------------------------- |
-| `HADOLINT_CONFIG`           | empty       | `.hadolint.yaml`                                        |
-| `HADOLINT_FORMAT`           | `json`      | `json`, `tty`, `sarif`                                  |
-| `HADOLINT_FAILURE_LEVEL`    | `error`     | Gate level: `error`, `warning`, `info`, `style`, `none` |
-| `HADOLINT_OUTPUT`           | per command | Output                                                  |
-| `HADOLINT_LOG_MAX_FINDINGS` | `20`        | Max findings itemized in the log                        |
+| Variable                    | Default     | Description                                                   |
+| --------------------------- | ----------- | ------------------------------------------------------------- |
+| `HADOLINT_CONFIG`           | empty       | `.hadolint.yaml`                                              |
+| `HADOLINT_FORMAT`           | `json`      | `json`, `tty`, `sarif`; the JSON report is always written too |
+| `HADOLINT_FAILURE_LEVEL`    | `error`     | Gate level: `error`, `warning`, `info`, `style`, `none`       |
+| `HADOLINT_OUTPUT`           | per command | Output, in `HADOLINT_FORMAT`                                  |
+| `HADOLINT_LOG_MAX_FINDINGS` | `20`        | Max findings itemized in the log                              |
 
-> **Report/gate split (like Trivy):** with JSON format the report always contains **all** levels (`error`, `warning`, `info`, `style`);  
+> **Report/gate split (like Trivy):** the JSON report always contains **all** levels (`error`, `warning`, `info`, `style`);  
 > `HADOLINT_FAILURE_LEVEL` only controls which levels block the pipeline (default: only `error`). The log always prints a per-level summary  
-> (`error: N, warning: N, ...`) plus an itemized list (`code [level] file:line message`). With non-JSON formats the gate falls back to  
-> hadolint's own exit code (`--failure-threshold`).
+> (`error: N, warning: N, ...`) plus an itemized list (`code [level] file:line message`). Any other `HADOLINT_FORMAT` goes to an extra file  
+> and does not change the gate.
 
 ### Betterleaks
 
 | Variable                       | Default     | Description                                                            |
 | ------------------------------ | ----------- | ---------------------------------------------------------------------- |
-| `BETTERLEAKS_CONFIG`           | empty       | Path to `.betterleaks.toml`                                            |
-| `BETTERLEAKS_BASELINE`         | empty       | Path to `betterleaks-baseline.json`                                    |
-| `BETTERLEAKS_FORMAT`           | `json`      | `json`, `csv`, `junit`, `sarif`, `template`                            |
-| `BETTERLEAKS_OUTPUT`           | per command | Output                                                                 |
-| `BETTERLEAKS_NO_GIT`           | `false`     | Forces a local scan with `dir`                                         |
-| `BETTERLEAKS_EXIT_CODE`        | `1`         | Exit code when secrets are found                                       |
-| `BETTERLEAKS_FAIL_ON_FINDINGS` | `true`      | Fails the pipeline if secrets are found                                |
+| `BETTERLEAKS_CONFIG`           | empty       | Path to a config file in the v2 format                                 |
+| `BETTERLEAKS_CONFIG_TOML`      | empty       | Config content, when there is no file                                  |
+| `BETTERLEAKS_IGNORE_FILE`      | empty       | File with the fingerprints of accepted secrets, one per line           |
+| `BETTERLEAKS_BASELINE`         | empty       | Previous `betterleaks.json` (v2) whose secrets are accepted            |
+| `BETTERLEAKS_OUTPUT`           | per command | Output, always JSON                                                    |
+| `BETTERLEAKS_NO_GIT`           | `false`     | Scans the files instead of the git history                             |
+| `BETTERLEAKS_FAIL_ON_FINDINGS` | `true`      | `false` turns the gate off: secrets are reported but never block       |
 | `BETTERLEAKS_REDACT`           | `100`       | Percent of the secret masked in the report (`0-100`); `0` = clear text |
 | `BETTERLEAKS_LOG_MAX_FINDINGS` | `20`        | Max findings itemized in the log                                       |
+
+> **Betterleaks v2:** nothing is loaded from the scanned repository on its own. `.betterleaks.toml`, `.gitleaks.toml` and
+> `.betterleaksignore` only count when set in the variables above; the log warns when it finds one that was not used. A
+> missing file or a v1 config is an error (exit 2), not a scan with the default rules.
 
 > **Safe log summary:** when secrets are found, the log prints one line per finding with rule, file, line and short commit  
 > — never the secret content:
@@ -209,9 +231,12 @@ Metadata flags applicable to **all** scan commands:
 >   - generic-api-key    src/settings.py:88   commit 9f8e7d6
 > ```
 >
-> The report itself has `Secret`/`Match` fully redacted by default (`BETTERLEAKS_REDACT=100`). Each finding keeps its `Fingerprint`,  
-> which uniquely identifies the secret even fully redacted. Use e.g. `BETTERLEAKS_REDACT=80` to keep 20% of the secret visible for  
-> triage, or `BETTERLEAKS_REDACT=0` to write it in clear (not recommended). Invalid values fall back to `100` (fail-safe).
+> The report has the secret fully redacted by default (`BETTERLEAKS_REDACT=100`). Use e.g. `BETTERLEAKS_REDACT=80` to keep 20% of it  
+> visible for triage, or `BETTERLEAKS_REDACT=0` to write it in clear (not recommended). Invalid values fall back to `100` (fail-safe).
+>
+> `match.fingerprint` is the plain SHA-256 of the secret, even fully redacted: a short or common password can be guessed from it, so  
+> keep the report restricted. `BETTERLEAKS_FINGERPRINT_HMAC_KEY` replaces it with a keyed hash; ignore files and baselines then only  
+> match when generated with the same key.
 
 ### SBOM (optional)
 
@@ -219,6 +244,11 @@ Metadata flags applicable to **all** scan commands:
 | ------------- | ----------- | ------------------------ |
 | `SBOM_FORMAT` | `cyclonedx` | `cyclonedx`, `spdx-json` |
 | `SBOM_OUTPUT` | per command | Output file              |
+
+### Log colors
+
+Colors are on in a terminal and in CI (`CI` or `TF_BUILD` set). With `docker run` inside a job, the container does not see
+those variables: pass `-e FORCE_COLOR=1`. `NO_COLOR=1` turns colors off.
 
 ### Full-scan (combined)
 
@@ -262,6 +292,7 @@ docker run --rm \
 | `REPORT_HEADERS`        | empty      | Extra headers (line by line)                                                      |
 | `REPORT_METHOD`         | `POST`     | HTTP method                                                                       |
 | `REPORT_FAIL_ON_ERROR`  | `false`    | Fails the pipeline if upload fails                                                |
+| `REPORT_TIMEOUT`        | `120`      | Seconds allowed for each upload                                                   |
 | `REPORT_SEND_EACH_SCAN` | `true`     | `false` stops individual scan commands from sending (`full-scan` is not affected) |
 | `REPORT_DIR`            | `/reports` | Reports directory                                                                 |
 
@@ -382,11 +413,11 @@ not embedded in the envelope — it is a separate file, sent in its own request 
 
 ## Failure gates
 
-| Gate        | Condition                                     | Control variable                              |
-| ----------- | --------------------------------------------- | --------------------------------------------- |
-| Trivy       | Severity in `TRIVY_SEVERITY_FAIL` with a fix  | `TRIVY_EXIT_CODE=1` (default)                 |
-| Hadolint    | Findings at `HADOLINT_FAILURE_LEVEL` or above | `HADOLINT_FAILURE_LEVEL=error` (default)      |
-| Betterleaks | Any secret detected                           | `BETTERLEAKS_FAIL_ON_FINDINGS=true` (default) |
+| Gate        | Blocks on                                     | Adjust with                                                           |
+| ----------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| Trivy       | Severity in `TRIVY_SEVERITY_FAIL` with a fix  | `TRIVY_SEVERITY_FAIL=HIGH,CRITICAL`, `TRIVY_IGNORE_UNFIXED_FAIL=true` |
+| Hadolint    | Findings at `HADOLINT_FAILURE_LEVEL` or above | `HADOLINT_FAILURE_LEVEL=error`                                        |
+| Betterleaks | Any secret detected                           | `BETTERLEAKS_FAIL_ON_FINDINGS=true`                                   |
 
 The Trivy gate blocks only on vulnerabilities that have a fix by default (`TRIVY_IGNORE_UNFIXED_FAIL=true`);  
 set it to `false` to also block on unfixed ones. The report itself keeps everything (`TRIVY_IGNORE_UNFIXED=false`).
@@ -398,6 +429,35 @@ by `dockerfile-lint` and `full-scan`.
 
 When a gate is triggered, the log always prints a summary of what was found — per severity/level for Trivy and  
 Hadolint, and per finding (rule, file, line, commit — never the secret content) for Betterleaks.
+
+### Exit codes
+
+Every tool runs to the end, even when a previous one found something or failed. Only then does `ark-tools` decide the
+exit code:
+
+| Code | Meaning                                                                  |
+| ---- | ------------------------------------------------------------------------ |
+| `0`  | Nothing blocked, or what failed is set not to stop the pipeline          |
+| `1`  | A gate blocked: there are findings                                       |
+| `2`  | Error: a tool failed, a report could not be read or the usage is invalid |
+
+By default any failure stops the pipeline. To change that:
+
+| To                                   | Set                                             |
+| ------------------------------------ | ----------------------------------------------- |
+| Only report, whatever the tools find | `ARK_EXIT_CODE=0`                               |
+| Not stop on one tool                 | `HADOLINT_EXIT_CODE=0`                          |
+| Stop on one tool only                | `ARK_EXIT_CODE=0` and `BETTERLEAKS_EXIT_CODE=1` |
+| Use another code when a gate blocks  | `ARK_EXIT_CODE=10`                              |
+
+- With `0` nothing is hidden: the gate still runs, the log shows the failure and says it does not stop the pipeline, and
+  the report has `gate: "failed"`.
+- `0` also covers **a tool that failed to run**. The pipeline goes on without that scan, so the log highlights it as
+  `EXECUTION FAILED`, in red and again at the end of `full-scan`, and the report has `scan_status: "failed"`. To accept findings but still stop when the tool fails, leave its exit code alone and
+  turn the gate off: `HADOLINT_FAILURE_LEVEL=none` or `BETTERLEAKS_FAIL_ON_FINDINGS=false`. Trivy has no such switch.
+- A tool error exits with `2` and wins over any gate, because the scan is incomplete. Between gates, the highest code
+  wins.
+- Even with `0`, invalid usage exits with `2`, and so does a failed upload with `REPORT_FAIL_ON_ERROR=true`.
 
 ---
 
@@ -421,7 +481,8 @@ Without `REPORT_URL` no report is sent (and no warning is logged).
 | `config-scan`, `repo-scan`, `secret-scan`, `dockerfile-lint` | the command envelope (`ark-report-<command>.json`)  | —             |
 | `send-report <file>`                                         | the given file                                      | —             |
 
-- The report is sent **even when the failure gate trips** — that is exactly when it matters most.
+- The report is sent **even when the failure gate trips or the tool fails** — that is exactly when it matters most. Use
+  `scan_status` to tell a failed scan from a clean one.
 - `REPORT_SEND_EACH_SCAN=false` stops the individual commands from sending. It does not affect
   `full-scan`, which always sends only the consolidated report (never one report per step).
 - An upload failure only fails the pipeline with `REPORT_FAIL_ON_ERROR=true`.
@@ -478,6 +539,21 @@ equivalent, the log warns — naming only the variables, never the values:
 `REPORT_SBOM_METHOD` and `REPORT_SBOM_FAIL_ON_ERROR` are not credentials and keep falling back
 to `REPORT_METHOD` and `REPORT_FAIL_ON_ERROR` in both cases.
 
+### Behaviour changes in 2.1.0
+
+| Change                                                                                                     | Who is affected                                               | What to do                                                                      |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Breaking:** Betterleaks v2 only reads v2 configs, and only when `BETTERLEAKS_CONFIG` is set              | Anyone with a `.betterleaks.toml`/`.gitleaks.toml`            | Convert the file and set `BETTERLEAKS_CONFIG`                                   |
+| **Breaking:** `BETTERLEAKS_BASELINE` takes a v2 report                                                     | Anyone using a v1 baseline                                    | Generate it again (see [Secret scan with baseline](#secret-scan-with-baseline)) |
+| **Breaking:** Betterleaks writes only JSON                                                                 | Anyone using `BETTERLEAKS_FORMAT` (`sarif`, `csv`, `junit`)   | Read `betterleaks.json`; the variable only logs a warning                       |
+| **Breaking:** a missing config, baseline or ignore file (Trivy's included) is an error                     | Anyone pointing these variables at a file that may not exist  | Leave the variable empty when there is no file                                  |
+| **Breaking:** `TRIVY_EXIT_CODE=0` covers only Trivy; in `full-scan` it used to cover every tool            | Anyone using it to make `full-scan` report-only               | Use `ARK_EXIT_CODE=0` and remove the per-tool values, which override it         |
+| `BETTERLEAKS_EXIT_CODE=0` now makes Betterleaks report-only, and a custom code also applies to `full-scan` | Anyone who sets it                                            | Remove it to follow `ARK_EXIT_CODE`                                             |
+| `TRIVY_EXIT_CODE` above `1` is now the exit code used; it used to become `1`                               | Anyone with a value other than `0` or `1`                     | Check what the pipeline expects                                                 |
+| A tool that fails to run exits with `2`                                                                    | Pipelines where a failed scan went unnoticed                  | Fix the cause shown in the log, or set the tool's exit code to `0`              |
+| Hadolint uses the same gate in every `HADOLINT_FORMAT`                                                     | Anyone using `tty` or `sarif`: `info` and above used to block | Set `HADOLINT_FAILURE_LEVEL=info` to keep that                                  |
+| Envelope 1.4: `scan_status`, `exit_code` and `steps`; the Betterleaks payload is an object, not an array   | Collectors that read the secret findings                      | Read `findings[]` inside it (`rule_id`, `location.path`, `match.fingerprint`)   |
+
 ### Behaviour changes in 1.14.0
 
 | Change                                                                               | Who is affected                                                          | What to do                                                               |
@@ -500,8 +576,7 @@ to `REPORT_METHOD` and `REPORT_FAIL_ON_ERROR` in both cases.
 | `-v "$PWD/scan-reports":/reports`                | Local report persistence                                   |
 | `-v /var/run/docker.sock:/var/run/docker.sock`   | Image scan of local images (entrypoint adjusts permission) |
 
-> ⚠️ For Betterleaks to scan git history, mount `.git` **without** `:ro`
-> when using it with a baseline or commands that need to write a cache.
+> The repository and `.git` can be mounted `:ro`: no scan writes to them.
 
 ---
 
@@ -530,12 +605,24 @@ docker run --rm \
 
 ### Secret scan with baseline
 
+The baseline is a previous report. Review its findings first: every secret in it is accepted, wherever it appears.
+
 ```bash
+# 1. Generate the report and keep it as the baseline
 docker run --rm \
-  -v "$PWD":/workspace \
+  -v "$PWD":/workspace:ro -v "$PWD/scan-reports":/reports \
+  ghcr.io/tooark/security-scanner:latest \
+  secret-scan /workspace
+cp scan-reports/betterleaks.json .betterleaks-baseline.json
+
+# 2. From then on only new secrets block
+docker run --rm \
+  -v "$PWD":/workspace:ro \
   ghcr.io/tooark/security-scanner:latest \
   secret-scan --baseline /workspace/.betterleaks-baseline.json /workspace
 ```
+
+To accept a few secrets, an ignore file is shorter: one `match.fingerprint` per line, passed with `--ignore-file`.
 
 ### Full scan with webhook
 
@@ -589,6 +676,8 @@ jobs:
           REPORT_URL: ${{ secrets.REPORT_URL }}
           REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
         run: |
+          mkdir -p scan-reports "$HOME/.cache/trivy"
+          chmod -R 777 scan-reports "$HOME/.cache/trivy" # the container runs as uid 1000
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
             -v "$HOME/.cache/trivy:/home/app/.cache/trivy" \
@@ -655,11 +744,11 @@ These examples cover a broad set of commands, flags, and environment variables o
 
 ## JSON Schema (`ark-report-tools`)
 
-Every report follows the **`ark-report-tools v1.3`** envelope,
-formalized in [`schemas/ark-report-tools.schema.v1.3.json`](schemas/ark-report-tools.schema.v1.3.json).
+Every report follows the **`ark-report-tools v1.4`** envelope,
+formalized in [`schemas/ark-report-tools.schema.v1.4.json`](schemas/ark-report-tools.schema.v1.4.json).
 
 Inside the image, it is also available at
-`/usr/local/share/ark-tools/ark-report-tools.schema.v1.3.json`
+`/usr/local/share/ark-tools/ark-report-tools.schema.v1.4.json`
 (accessible via `ARK_REPORT_SCHEMA`).
 
 ### Structure
@@ -667,7 +756,7 @@ Inside the image, it is also available at
 ```json
 {
   "schema": "ark-report-tools",
-  "version": "1.3",
+  "version": "1.4",
   "image_family": "security-scanner",
   "image": {
     "name": "ghcr.io/tooark/security-scanner",
@@ -680,18 +769,38 @@ Inside the image, it is also available at
   "command": "full-scan",
   "target": "myapp:latest",
   "tool": "trivy+hadolint+betterleaks",
+  "scan_status": "success",
+  "exit_code": 1,
+  "steps": [
+    { "name": "secret_scan", "tool": "betterleaks", "tool_version": "2.0.3", "scan_status": "success", "gate": "failed", "findings": 2, "exit_code": 1 }
+  ],
   "sbom_enabled": false,
   "list_all_pkgs": true,
   "metadata": { "scm": {...}, "ci": {...}, "scan_context": {...} },
-  "report": { /* raw payload */ },
+  "report": null, /* raw payload in individual commands */
   "results": {
     "image_scan":       { /* trivy */ },
     "source_scan":      { /* trivy */ },
-    "secret_scan":      [ /* betterleaks */ ],
+    "secret_scan":      { /* betterleaks: findings[] */ },
     "dockerfile_lints": [ { "file": "Dockerfile", "report": [...] } ]
   }
 }
 ```
+
+### `scan_status`, `exit_code` and `steps` fields
+
+Tell apart **"ran and found nothing"** from **"did not run"**, which can carry the same empty payload:
+
+| Field                 | Values                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| `scan_status`         | `success` = every requested tool finished (with or without findings); `failed` = at least one did not     |
+| `exit_code`           | The command's [exit code](#exit-codes), decided before the upload; `0` does not mean clean                |
+| `steps[].scan_status` | `success`, `failed`, `skipped`                                                                            |
+| `steps[].gate`        | `passed`, `failed`, `disabled` (gate turned off, findings not judged) or `null` (not evaluated)           |
+| `steps[].findings`    | Total in the report, any severity                                                                         |
+| `steps[].exit_code`   | Code this step asks for; `0` with a failed `gate` or `scan_status` = failure set not to stop the pipeline |
+
+In `full-scan`, `steps[].name` is the key used in `results`; a skipped or failed step has a `null` result there.
 
 ### `image_family` field
 
@@ -725,7 +834,7 @@ node -e "
   const fs = require('fs');
   const Ajv = require('ajv/dist/2020.js');
   const addFormats = require('ajv-formats');
-  const schema = JSON.parse(fs.readFileSync('schemas/ark-report-tools.schema.v1.3.json'));
+  const schema = JSON.parse(fs.readFileSync('schemas/ark-report-tools.schema.v1.4.json'));
   const report = JSON.parse(fs.readFileSync('full-scan-report.json'));
   const ajv = new Ajv({ strict: false }); addFormats(ajv);
   const validate = ajv.compile(schema);
@@ -738,7 +847,7 @@ pip install jsonschema
 python -c "
 import json
 from jsonschema import Draft202012Validator
-s = json.load(open('schemas/ark-report-tools.schema.v1.3.json'))
+s = json.load(open('schemas/ark-report-tools.schema.v1.4.json'))
 r = json.load(open('full-scan-report.json'))
 Draft202012Validator(s).validate(r)
 print('OK')
@@ -750,37 +859,48 @@ print('OK')
 ## Tests
 
 ```bash
+# Unit tests, with mocked tools (bash, jq and git)
 ./tests/run-tests.sh
-VERBOSE=1 ./tests/run-tests.sh
+
+# Smoke test, with the real tools of the image (no network)
+docker run --rm --network none --user app --entrypoint bash \
+  -v "$PWD/tests:/tests:ro" security-scanner:latest /tests/run-smoke.sh
 ```
 
-The suite covers:
+The CI runs both on the image it has just built, before publishing it. The smoke test exists because mocks do not notice
+when a tool changes its contract: it checks, with secrets generated on the spot, that a secret blocks, a clean target
+passes, a tool that fails exits with an error and `ARK_EXIT_CODE=0` only reports.
+
+The unit suite covers:
 
 - `is_true()`, `detect_ci_platform()`, `_first_nonempty()`
 - `collect_metadata()` (auto-detect, precedence, null normalization)
 - `parse_metadata_flags()` (including the parent-shell bugfix with `REMAINING_ARGS`)
 - `collect_image_info()` (scanner image identity, fallbacks and `reference`)
-- `wrap_ark_report()` (v1.3 envelope + `image_family` + `image`)
+- `wrap_ark_report()` (v1.4 envelope + `image_family` + `image` + `steps`), including a failed tool
 - `_report_file_or_null()`
 - `should_use_list_all_pkgs()` and `trivy_list_all_pkgs_flag()` (config does NOT receive it)
 - `resolve_trivy_ignorefile()`
-- `trivy_failure_gate()`
+- `trivy_failure_gate()` (including missing, empty and truncated reports)
+- `run_trivy_scan()` (server, local fallback and report of a previous run)
+- `run_betterleaks()` (mode, redaction, config and failing closed) and `betterleaks_baseline_ignore_file()`
 - `betterleaks_failure_gate()` (including the safe summary that never leaks the secret)
 - `hadolint_failure_gate()` (report/gate split per level)
 - `should_send_each_scan()`, `auto_send_report()` and `_post_scan_artifacts()` (send by default, opt-out and missing destination)
 - `send_sbom_report()` (SBOM destination and report credentials not inherited, without leaking values in the log)
 - `_send_to_url()` (`X-Ark-Payload` header)
-- `do_full_scan()` (image SBOM or, without the image scan, source-code SBOM)
+- `tool_exit_code()` and `command_exit_code()` (per-tool override, invalid values, errors over gates)
+- `do_full_scan()` (independent gates, failed and skipped steps, image SBOM or, without the image scan, source-code SBOM)
 
 ---
 
 ## Local build
 
 ```bash
-version="1.0.0"      # Security Scanner
-trivy="0.71.0"       # Trivy
-hadolint="2.14.0"    # Hadolint
-betterleaks="1.3.1"  # Betterleaks
+version="2.1.0"      # Security Scanner
+trivy="0.77.0"       # Trivy
+hadolint="2.18.0"    # Hadolint
+betterleaks="2.0.3"  # Betterleaks
 short="$(echo "$version" | cut -d. -f1,2)"
 
 docker build \

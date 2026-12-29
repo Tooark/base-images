@@ -10,7 +10,9 @@ IMAGE="ghcr.io/tooark/security-scanner:latest"
 export WORKSPACE_DIR="${WORKSPACE_DIR:-$PWD}"
 export REPORTS_DIR="${REPORTS_DIR:-$PWD/scan-reports}"
 
+# The container runs as uid 1000 and has to write to this folder
 mkdir -p "$REPORTS_DIR"
+chmod 777 "$REPORTS_DIR"
 
 # --- Core env vars (all tools) -------------------------------------------------
 export REPORT_DIR="/reports"
@@ -32,12 +34,19 @@ export REPORT_SBOM_HEADERS="${REPORT_SBOM_HEADERS:-X-Tenant: tooark}"
 export REPORT_SBOM_METHOD="${REPORT_SBOM_METHOD:-POST}"
 export REPORT_SBOM_FAIL_ON_ERROR="${REPORT_SBOM_FAIL_ON_ERROR:-false}"
 
+# Exit code, decided after every tool has run: "1" fails the pipeline, "0" only reports.
+# TRIVY_EXIT_CODE, HADOLINT_EXIT_CODE and BETTERLEAKS_EXIT_CODE override it per tool;
+# empty = same as ARK_EXIT_CODE.
+export ARK_EXIT_CODE="${ARK_EXIT_CODE:-1}"
+export TRIVY_EXIT_CODE="${TRIVY_EXIT_CODE:-}"
+export HADOLINT_EXIT_CODE="${HADOLINT_EXIT_CODE:-}"
+export BETTERLEAKS_EXIT_CODE="${BETTERLEAKS_EXIT_CODE:-}"
+
 # Trivy
 export TRIVY_SEVERITY="${TRIVY_SEVERITY:-UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL}"
 export TRIVY_IGNORE_UNFIXED="${TRIVY_IGNORE_UNFIXED:-false}"
 export TRIVY_SEVERITY_FAIL="${TRIVY_SEVERITY_FAIL:-HIGH,CRITICAL}"
 export TRIVY_IGNORE_UNFIXED_FAIL="${TRIVY_IGNORE_UNFIXED_FAIL:-true}"
-export TRIVY_EXIT_CODE="${TRIVY_EXIT_CODE:-1}"
 export TRIVY_FORMAT="${TRIVY_FORMAT:-json}"
 export TRIVY_OUTPUT="${TRIVY_OUTPUT:-}"
 export TRIVY_TIMEOUT="${TRIVY_TIMEOUT:-10m}"
@@ -51,13 +60,13 @@ export TRIVY_TOKEN="${TRIVY_TOKEN:-}"
 export TRIVY_TOKEN_AS_FLAG="${TRIVY_TOKEN_AS_FLAG:-false}"
 export TRIVY_SERVER_REQUIRED="${TRIVY_SERVER_REQUIRED:-false}"
 
-# Betterleaks
+# Betterleaks (v2): config, ignore file and baseline are only used when set here,
+# and a missing file is an error
 export BETTERLEAKS_CONFIG="${BETTERLEAKS_CONFIG:-}"
+export BETTERLEAKS_IGNORE_FILE="${BETTERLEAKS_IGNORE_FILE:-}"
 export BETTERLEAKS_BASELINE="${BETTERLEAKS_BASELINE:-}"
-export BETTERLEAKS_FORMAT="${BETTERLEAKS_FORMAT:-json}"
 export BETTERLEAKS_OUTPUT="${BETTERLEAKS_OUTPUT:-}"
 export BETTERLEAKS_NO_GIT="${BETTERLEAKS_NO_GIT:-false}"
-export BETTERLEAKS_EXIT_CODE="${BETTERLEAKS_EXIT_CODE:-1}"
 export BETTERLEAKS_FAIL_ON_FINDINGS="${BETTERLEAKS_FAIL_ON_FINDINGS:-true}"
 # Percent of the secret masked in the report (0-100): "100" = full redact,
 # "80" = keeps 20% visible for triage, "0" = clear text (not recommended)
@@ -101,7 +110,8 @@ docker run --rm \
   -v "$REPORTS_DIR":/reports \
   -e REPORT_DIR -e REPORT_URL -e REPORT_TOKEN -e REPORT_HEADERS -e REPORT_METHOD -e REPORT_FAIL_ON_ERROR -e REPORT_SEND_EACH_SCAN \
   -e REPORT_SBOM_URL -e REPORT_SBOM_TOKEN -e REPORT_SBOM_HEADERS -e REPORT_SBOM_METHOD -e REPORT_SBOM_FAIL_ON_ERROR \
-  -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_EXIT_CODE -e TRIVY_FORMAT -e TRIVY_OUTPUT -e TRIVY_TIMEOUT \
+  -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE \
+  -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_FORMAT -e TRIVY_OUTPUT -e TRIVY_TIMEOUT \
   -e TRIVY_SCANNERS -e TRIVY_ALL_PACKAGES -e TRIVY_IGNOREFILE -e TRIVY_SERVER -e TRIVY_TOKEN -e TRIVY_TOKEN_AS_FLAG -e TRIVY_SERVER_REQUIRED \
   -e SBOM_FORMAT -e SBOM_OUTPUT \
   -e CI_BRANCH -e CI_COMMIT -e CI_USER -e CI_REPOSITORY -e CI_TAG \
@@ -117,36 +127,41 @@ echo "[sample] filesystem-scan with sbom"
 docker run --rm \
   -v "$WORKSPACE_DIR":/workspace \
   -v "$REPORTS_DIR":/reports \
-  -e TRIVY_FORMAT -e TRIVY_TIMEOUT -e TRIVY_ALL_PACKAGES -e SBOM_FORMAT -e SBOM_OUTPUT \
+  -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE -e TRIVY_FORMAT -e TRIVY_TIMEOUT -e TRIVY_ALL_PACKAGES -e SBOM_FORMAT -e SBOM_OUTPUT \
   "$IMAGE" filesystem-scan --sbom /workspace -- --scanners vuln,secret,misconfig,license
 
 echo "[sample] config-scan"
 docker run --rm \
   -v "$WORKSPACE_DIR":/workspace \
   -v "$REPORTS_DIR":/reports \
-  -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
+  -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
   "$IMAGE" config-scan /workspace -- --timeout 10m
 
 echo "[sample] repo-scan"
 docker run --rm \
   -v "$WORKSPACE_DIR":/workspace \
   -v "$REPORTS_DIR":/reports \
-  -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
+  -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE -e TRIVY_FORMAT -e TRIVY_TIMEOUT \
   "$IMAGE" repo-scan /workspace -- --timeout 10m
 
 echo "[sample] dockerfile-lint"
 docker run --rm \
   -v "$WORKSPACE_DIR":/workspace \
   -v "$REPORTS_DIR":/reports \
-  -e HADOLINT_CONFIG -e HADOLINT_FORMAT -e HADOLINT_FAILURE_LEVEL -e HADOLINT_OUTPUT \
+  -e ARK_EXIT_CODE -e HADOLINT_EXIT_CODE -e HADOLINT_CONFIG -e HADOLINT_FORMAT -e HADOLINT_FAILURE_LEVEL -e HADOLINT_OUTPUT \
   "$IMAGE" dockerfile-lint /workspace/Dockerfile -- --ignore DL3003
 
-echo "[sample] secret-scan with baseline"
+# The baseline is a previous betterleaks.json: every secret in it is accepted
+echo "[sample] secret-scan, with the baseline when there is one"
+baseline_args=()
+if [[ -f "$WORKSPACE_DIR/.betterleaks-baseline.json" ]]; then
+  baseline_args=( --baseline /workspace/.betterleaks-baseline.json )
+fi
 docker run --rm \
   -v "$WORKSPACE_DIR":/workspace \
   -v "$REPORTS_DIR":/reports \
-  -e BETTERLEAKS_CONFIG -e BETTERLEAKS_BASELINE -e BETTERLEAKS_FORMAT -e BETTERLEAKS_OUTPUT -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_EXIT_CODE -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
-  "$IMAGE" secret-scan --no-git --baseline /workspace/.betterleaks-baseline.json /workspace
+  -e ARK_EXIT_CODE -e BETTERLEAKS_EXIT_CODE -e BETTERLEAKS_CONFIG -e BETTERLEAKS_IGNORE_FILE -e BETTERLEAKS_BASELINE -e BETTERLEAKS_OUTPUT -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
+  "$IMAGE" secret-scan --no-git "${baseline_args[@]}" /workspace
 
 echo "[sample] full-scan complete"
 docker run --rm \
@@ -154,9 +169,10 @@ docker run --rm \
   -v "$REPORTS_DIR":/reports \
   -e REPORT_DIR -e REPORT_URL -e REPORT_TOKEN -e REPORT_HEADERS -e REPORT_METHOD -e REPORT_FAIL_ON_ERROR -e REPORT_SEND_EACH_SCAN \
   -e REPORT_SBOM_URL -e REPORT_SBOM_TOKEN -e REPORT_SBOM_HEADERS -e REPORT_SBOM_METHOD -e REPORT_SBOM_FAIL_ON_ERROR \
-  -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_EXIT_CODE -e TRIVY_FORMAT -e TRIVY_OUTPUT -e TRIVY_TIMEOUT \
+  -e ARK_EXIT_CODE -e TRIVY_EXIT_CODE -e HADOLINT_EXIT_CODE -e BETTERLEAKS_EXIT_CODE \
+  -e TRIVY_SEVERITY -e TRIVY_IGNORE_UNFIXED -e TRIVY_SEVERITY_FAIL -e TRIVY_IGNORE_UNFIXED_FAIL -e TRIVY_FORMAT -e TRIVY_OUTPUT -e TRIVY_TIMEOUT \
   -e TRIVY_SCANNERS -e TRIVY_ALL_PACKAGES -e TRIVY_IGNOREFILE -e TRIVY_SERVER -e TRIVY_TOKEN -e TRIVY_TOKEN_AS_FLAG -e TRIVY_SERVER_REQUIRED \
-  -e BETTERLEAKS_CONFIG -e BETTERLEAKS_BASELINE -e BETTERLEAKS_FORMAT -e BETTERLEAKS_OUTPUT -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_EXIT_CODE -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
+  -e BETTERLEAKS_CONFIG -e BETTERLEAKS_IGNORE_FILE -e BETTERLEAKS_BASELINE -e BETTERLEAKS_OUTPUT -e BETTERLEAKS_NO_GIT -e BETTERLEAKS_FAIL_ON_FINDINGS -e BETTERLEAKS_REDACT \
   -e HADOLINT_CONFIG -e HADOLINT_FORMAT -e HADOLINT_FAILURE_LEVEL -e HADOLINT_OUTPUT \
   -e SBOM_FORMAT -e SBOM_OUTPUT \
   -e FULL_SCAN_PATH -e FULL_SCAN_DOCKERFILES -e FULL_SCAN_MODE -e FULL_SCAN_SKIP_IMAGE -e FULL_SCAN_SKIP_LINT -e FULL_SCAN_SKIP_SECRETS \
