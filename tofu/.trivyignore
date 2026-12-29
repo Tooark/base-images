@@ -3,7 +3,7 @@
 # Usar somente para CVEs especificas com correção pendente/upstream.
 #
 # Revisão:
-# 2027-01-22 (ou antes, ao atualizar base/pacotes da imagem).
+# 2027-01-28 (ou antes, ao atualizar base/pacotes da imagem).
 
 # usr/local/bin/tofu (gobinary) - github.com/go-jose/go-jose/v4
 CVE-2026-116587
