@@ -93,10 +93,12 @@ O arquivo [versions.env](versions.env) centraliza as versões de todas as ferram
 
 A pasta `script/` contém os scripts de automação:
 
-| Script                            | Função                                                        |
-| --------------------------------- | ------------------------------------------------------------- |
-| `fetch-latest-stable-versions.py` | Consulta as versões estáveis mais recentes de cada ferramenta |
-| `update-versions.py`              | Atualiza `versions.env` e gerencia os arquivos `.trivyignore` |
+| Script                            | Função                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `fetch-latest-stable-versions.py` | Consulta as versões estáveis mais recentes de cada ferramenta, aplicando a trava de major |
+| `major_hold.py`                   | Regra e configuração da trava de major                                                    |
+| `notify-major-hold.py`            | Avisa sobre majors em espera, na execução do workflow e em uma issue                      |
+| `update-versions.py`              | Atualiza `versions.env` e gerencia os arquivos `.trivyignore`                             |
 
 ### Workflows de automação
 
@@ -108,6 +110,20 @@ Dois workflows do GitHub Actions conduzem o ciclo de release:
 | [image-build.yml](.github/workflows/image-build.yml)                   | Faz o build de cada imagem nova (amd64 + arm64), roda o scan completo de segurança, publica em `ghcr.io/tooark`, assina com **Cosign (keyless)** e cria a tag git e o GitHub Release |
 
 Todas as imagens publicadas são assinadas com [Cosign](https://docs.sigstore.dev/cosign/verifying/verify/) via OIDC do GitHub Actions — consumidores podem verificar a assinatura antes de usar.
+
+### Trava de major
+
+Uma major nova de uma ferramenta só entra nas imagens **21 dias** depois de lançada. Até lá, a ferramenta continua
+recebendo minor e patch da major em uso.
+
+- A comparação é sempre contra a major que está no `versions.env`, e o prazo conta da **primeira** versão da major nova:
+  uma `3.0.1` no dia seguinte à `3.0.0` continua sendo a major nova e não reinicia a contagem.
+- Enquanto uma major espera, a execução semanal mostra um aviso e abre uma issue com o label `major-hold`, uma por
+  ferramenta. A issue é atualizada a cada versão nova e fechada quando a major entra. Fechar antes silencia o aviso por
+  issue até sair outra major.
+- Para adotar uma major antes, coloque a versão no `versions.env`. Para mudar o prazo de uma ferramenta (`0` = sem
+  espera), use `HOLD_DAYS_BY_TOOL` em [major_hold.py](script/major_hold.py).
+- Major sem data de lançamento conhecida nunca entra sozinha.
 
 ### Gestão automática de .trivyignore
 

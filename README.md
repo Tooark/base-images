@@ -93,10 +93,12 @@ The [versions.env](versions.env) file centralizes the versions of all tools and 
 
 The `script/` folder contains the automation scripts:
 
-| Script                            | Purpose                                                     |
-| --------------------------------- | ----------------------------------------------------------- |
-| `fetch-latest-stable-versions.py` | Fetches the latest stable versions of each tool             |
-| `update-versions.py`              | Updates `versions.env` and manages the `.trivyignore` files |
+| Script                            | Purpose                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `fetch-latest-stable-versions.py` | Fetches the latest stable versions of each tool, applying the major hold |
+| `major_hold.py`                   | Rule and settings of the major hold                                      |
+| `notify-major-hold.py`            | Warns about majors on hold, in the workflow run and in an issue          |
+| `update-versions.py`              | Updates `versions.env` and manages the `.trivyignore` files              |
 
 ### Automation workflows
 
@@ -108,6 +110,20 @@ Two GitHub Actions workflows drive the release cycle:
 | [image-build.yml](.github/workflows/image-build.yml)                   | Builds each new image (amd64 + arm64), runs the full security scan, pushes to `ghcr.io/tooark`, signs with **Cosign (keyless)**, and creates the git tag and GitHub Release |
 
 All published images are signed with [Cosign](https://docs.sigstore.dev/cosign/verifying/verify/) via GitHub Actions OIDC — consumers can verify the signature before use.
+
+### Major hold
+
+A new major version of a tool enters the images only **21 days** after its release. Until then, the tool keeps receiving
+minor and patch updates of the major in use.
+
+- The comparison is always against the major in `versions.env`, and the clock starts at the **first** release of the new
+  major: a `3.0.1` the day after `3.0.0` is still the new major and does not restart it.
+- While a major waits, the weekly run shows a warning and opens an issue with the `major-hold` label, one per tool. The
+  issue is updated with each new version and closed when the major enters. Closing it earlier silences it until another
+  major comes out.
+- To adopt a major earlier, set it in `versions.env`. To change the wait of one tool (`0` = no wait), use
+  `HOLD_DAYS_BY_TOOL` in [major_hold.py](script/major_hold.py).
+- A major with no known release date never enters by itself.
 
 ### Automatic .trivyignore management
 
