@@ -360,26 +360,30 @@
         border-color: var(--rule-strong);
       }
 
-      /* Faixa de ferramentas do cabecalho: o que existe dentro das imagens,
-         reconhecivel de relance pelo logo. */
+      /* Grade de ferramentas do cabecalho: o que existe dentro das imagens,
+         reconhecivel de relance pelo logo. O nome fica visivel, e nao num
+         hover, que nao existe em tela de toque. Sao 12 ferramentas: 6, 4 ou 3
+         colunas fecham sempre a ultima linha. */
       .toolbelt {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 18px;
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 20px 12px;
         list-style: none;
         margin: 28px 0 0;
         padding: 0;
-        max-width: none;
+        max-width: 860px;
       }
 
       .toolbelt li {
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        align-items: flex-start;
         gap: 8px;
         margin: 0;
         font-family: var(--f-display);
         font-size: 13px;
         font-weight: 500;
+        line-height: 1.3;
         color: var(--ink-2);
       }
 
@@ -414,10 +418,6 @@
         border-radius: 4px;
         padding: 2px;
         box-shadow: none;
-      }
-      .lg.sm {
-        --size: 26px;
-        border-radius: 5px;
       }
       .lg.md {
         --size: 46px;
@@ -1217,6 +1217,9 @@
       }
 
       @media (max-width: 640px) {
+        .toolbelt {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
         .flow {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
@@ -1225,6 +1228,9 @@
       @media (max-width: 560px) {
         .shell {
           padding-inline: 16px;
+        }
+        .toolbelt {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
         }
         nav {
           margin-inline: -16px;
@@ -1336,18 +1342,18 @@
         </ul>
 
         <ul class="toolbelt">
-          <li><span class="lg sm"><img src="logos/docker.svg" alt="" width="18" height="18" /></span>Docker</li>
-          <li><span class="lg sm"><img src="logos/aws.svg" alt="" width="18" height="18" /></span>AWS CLI</li>
-          <li><span class="lg sm"><img src="logos/gcloud.svg" alt="" width="18" height="18" /></span>Google Cloud SDK</li>
-          <li><span class="lg sm"><img src="logos/kubernetes.svg" alt="" width="18" height="18" /></span>kubectl</li>
-          <li><span class="lg sm"><img src="logos/opentofu.svg" alt="" width="18" height="18" /></span>OpenTofu</li>
-          <li><span class="lg sm"><img src="logos/sonarqube.svg" alt="" width="18" height="18" /></span>SonarScanner</li>
-          <li><span class="lg sm"><img src="logos/trivy.svg" alt="" width="18" height="18" /></span>Trivy</li>
-          <li><span class="lg sm"><img src="logos/hadolint.png" alt="" width="18" height="18" /></span>Hadolint</li>
-          <li><span class="lg sm"><img src="logos/betterleaks.png" alt="" width="18" height="18" /></span>Betterleaks</li>
-          <li>TFLint</li>
-          <li>Checkov</li>
-          <li>Conftest</li>
+          <li><span class="lg md"><img src="logos/docker.svg" alt="" width="32" height="32" /></span>Docker</li>
+          <li><span class="lg md"><img src="logos/aws.svg" alt="" width="32" height="32" /></span>AWS CLI</li>
+          <li><span class="lg md"><img src="logos/gcloud.svg" alt="" width="32" height="32" /></span>Google Cloud SDK</li>
+          <li><span class="lg md"><img src="logos/kubernetes.svg" alt="" width="32" height="32" /></span>kubectl</li>
+          <li><span class="lg md"><img src="logos/opentofu.svg" alt="" width="32" height="32" /></span>OpenTofu</li>
+          <li><span class="lg md"><img src="logos/sonarqube.svg" alt="" width="32" height="32" /></span>SonarScanner</li>
+          <li><span class="lg md"><img src="logos/trivy.svg" alt="" width="32" height="32" /></span>Trivy</li>
+          <li><span class="lg md"><img src="logos/hadolint.svg" alt="" width="32" height="32" /></span>Hadolint</li>
+          <li><span class="lg md"><img src="logos/betterleaks.svg" alt="" width="32" height="32" /></span>Betterleaks</li>
+          <li><span class="lg md"><img src="logos/tflint.svg" alt="" width="32" height="32" /></span>TFLint</li>
+          <li><span class="lg md"><img src="logos/checkov.svg" alt="" width="32" height="32" /></span>Checkov</li>
+          <li><span class="lg md"><img src="logos/conftest.svg" alt="" width="32" height="32" /></span>Conftest</li>
         </ul>
       </header>
 
@@ -1638,8 +1644,8 @@
                 <span class="top">
                   <span class="logos">
                     <span class="lg"><img src="logos/trivy.svg" alt="" width="24" height="24" /></span>
-                    <span class="lg"><img src="logos/hadolint.png" alt="" width="24" height="24" /></span>
-                    <span class="lg"><img src="logos/betterleaks.png" alt="" width="24" height="24" /></span>
+                    <span class="lg"><img src="logos/hadolint.svg" alt="" width="24" height="24" /></span>
+                    <span class="lg"><img src="logos/betterleaks.svg" alt="" width="24" height="24" /></span>
                   </span>
                   <span class="tag">:{{security-scanner}}</span>
                 </span>
@@ -1654,6 +1660,9 @@
                 <span class="top">
                   <span class="logos">
                     <span class="lg"><img src="logos/trivy.svg" alt="" width="24" height="24" /></span>
+                    <span class="lg"><img src="logos/tflint.svg" alt="" width="24" height="24" /></span>
+                    <span class="lg"><img src="logos/checkov.svg" alt="" width="24" height="24" /></span>
+                    <span class="lg"><img src="logos/conftest.svg" alt="" width="24" height="24" /></span>
                   </span>
                   <span class="tag">:{{iac-scanner}}</span>
                 </span>
@@ -3207,8 +3216,8 @@ jobs:
             <div class="img-head">
               <div class="logos">
                 <span class="lg md"><img src="logos/trivy.svg" alt="Trivy" width="32" height="32" /></span>
-                <span class="lg md"><img src="logos/hadolint.png" alt="Hadolint" width="32" height="32" /></span>
-                <span class="lg md"><img src="logos/betterleaks.png" alt="Betterleaks" width="32" height="32" /></span>
+                <span class="lg md"><img src="logos/hadolint.svg" alt="Hadolint" width="32" height="32" /></span>
+                <span class="lg md"><img src="logos/betterleaks.svg" alt="Betterleaks" width="32" height="32" /></span>
               </div>
               <div>
                 <h3>security-scanner</h3>
@@ -3232,12 +3241,12 @@ jobs:
                     <td><span lang="pt-BR">CVEs em imagens e dependências, misconfiguração de IaC, licenças</span><span lang="en">CVEs in images and dependencies, IaC misconfiguration, licences</span></td>
                   </tr>
                   <tr>
-                    <td class="tool"><span class="lg xs"><img src="logos/hadolint.png" alt="" width="16" height="16" /></span>Hadolint</td>
+                    <td class="tool"><span class="lg xs"><img src="logos/hadolint.svg" alt="" width="16" height="16" /></span>Hadolint</td>
                     <td class="ver">{{security-scanner:HADOLINT_VERSION}}</td>
                     <td><span lang="pt-BR">Más práticas em Dockerfile</span><span lang="en">Dockerfile bad practices</span></td>
                   </tr>
                   <tr>
-                    <td class="tool"><span class="lg xs"><img src="logos/betterleaks.png" alt="" width="16" height="16" /></span>Betterleaks</td>
+                    <td class="tool"><span class="lg xs"><img src="logos/betterleaks.svg" alt="" width="16" height="16" /></span>Betterleaks</td>
                     <td class="ver">{{security-scanner:BETTERLEAKS_VERSION}}</td>
                     <td><span lang="pt-BR">Segredos no código e no histórico do git</span><span lang="en">Secrets in the code and in the git history</span></td>
                   </tr>
@@ -3354,14 +3363,14 @@ jobs:
                 <span class="off" lang="en">report only → TRIVY_EXIT_CODE=0</span>
               </div>
               <div class="gate tone-hadolint">
-                <h4><span class="lg xs"><img src="logos/hadolint.png" alt="" width="16" height="16" /></span>Hadolint</h4>
+                <h4><span class="lg xs"><img src="logos/hadolint.svg" alt="" width="16" height="16" /></span>Hadolint</h4>
                 <p lang="pt-BR">Falha a partir do nível de <code>HADOLINT_FAILURE_LEVEL</code> (<code>error</code>).</p>
                 <p lang="en">Fails at or above the level in <code>HADOLINT_FAILURE_LEVEL</code> (<code>error</code>).</p>
                 <span class="off" lang="pt-BR">só relatar → HADOLINT_EXIT_CODE=0</span>
                 <span class="off" lang="en">report only → HADOLINT_EXIT_CODE=0</span>
               </div>
               <div class="gate tone-betterleaks">
-                <h4><span class="lg xs"><img src="logos/betterleaks.png" alt="" width="16" height="16" /></span>Betterleaks</h4>
+                <h4><span class="lg xs"><img src="logos/betterleaks.svg" alt="" width="16" height="16" /></span>Betterleaks</h4>
                 <p lang="pt-BR">Falha quando qualquer segredo é encontrado. O log mostra regra, arquivo e linha, nunca o segredo.</p>
                 <p lang="en">Fails when any secret is found. The log shows rule, file and line, never the secret.</p>
                 <span class="off" lang="pt-BR">só relatar → BETTERLEAKS_EXIT_CODE=0</span>
@@ -3662,6 +3671,9 @@ jobs:
             <div class="img-head">
               <div class="logos">
                 <span class="lg md"><img src="logos/trivy.svg" alt="Trivy" width="32" height="32" /></span>
+                <span class="lg md"><img src="logos/tflint.svg" alt="TFLint" width="32" height="32" /></span>
+                <span class="lg md"><img src="logos/checkov.svg" alt="Checkov" width="32" height="32" /></span>
+                <span class="lg md"><img src="logos/conftest.svg" alt="Conftest" width="32" height="32" /></span>
               </div>
               <div>
                 <h3>iac-scanner</h3>
@@ -3687,19 +3699,19 @@ jobs:
                     <td><code>HIGH</code>, <code>CRITICAL</code></td>
                   </tr>
                   <tr>
-                    <td class="tool">TFLint</td>
+                    <td class="tool"><span class="lg xs"><img src="logos/tflint.svg" alt="" width="16" height="16" /></span>TFLint</td>
                     <td class="ver">{{iac-scanner:TFLINT_VERSION}}</td>
                     <td><span lang="pt-BR">Erros que só apareceriam no apply e más práticas; regras de AWS, Azure e Google Cloud incluídas</span><span lang="en">Errors that only show up on apply, and bad practices; AWS, Azure and Google Cloud rules included</span></td>
                     <td><code>error</code></td>
                   </tr>
                   <tr>
-                    <td class="tool">Checkov</td>
+                    <td class="tool"><span class="lg xs"><img src="logos/checkov.svg" alt="" width="16" height="16" /></span>Checkov</td>
                     <td class="ver">{{iac-scanner:CHECKOV_VERSION}}</td>
                     <td><span lang="pt-BR">Políticas de segurança e compliance, inclusive entre recursos</span><span lang="en">Security and compliance policies, across resources too</span></td>
                     <td><span lang="pt-BR">qualquer check que falhar</span><span lang="en">any failed check</span></td>
                   </tr>
                   <tr>
-                    <td class="tool">Conftest</td>
+                    <td class="tool"><span class="lg xs"><img src="logos/conftest.svg" alt="" width="16" height="16" /></span>Conftest</td>
                     <td class="ver">{{iac-scanner:CONFTEST_VERSION}}</td>
                     <td><span lang="pt-BR">As suas regras, em Rego; só roda quando recebe políticas</span><span lang="en">Your own rules, in Rego; only runs when it gets policies</span></td>
                     <td><span lang="pt-BR">regras <code>deny</code> e <code>violation</code></span><span lang="en"><code>deny</code> and <code>violation</code> rules</span></td>
