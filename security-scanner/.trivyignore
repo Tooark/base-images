@@ -3,17 +3,5 @@
 # Usar somente para CVEs especificas com correção pendente/upstream.
 #
 # Revisão:
-# 2027-01-28 (ou antes, ao atualizar base/pacotes da imagem).
+# 2027-02-02 (ou antes, ao atualizar base/pacotes da imagem).
 
-# usr/local/bin/betterleaks (gobinary) - golang.org/x/net
-CVE-2026-97044
-
-# usr/local/bin/trivy (gobinary) - golang.org/x/net
-CVE-2026-97044
-
-# usr/local/bin/trivy (gobinary) - stdlib
-CVE-2026-97044
-CVE-2026-97048
-CVE-2026-97049
-CVE-2026-97050
-CVE-2026-97053
